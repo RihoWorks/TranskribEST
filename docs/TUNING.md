@@ -5330,3 +5330,38 @@ instead of reusing that window.
 
 Not done, the next candidate: an endpoint that finalizes to nothing while the audio is loud
 is the same stuck decoder, and today it only gets a reset.
+
+## Model downloads pinned to the shipped files (2026-12-14)
+
+A build from a fresh clone of the public repository, following the README step by step,
+produced a `dist/` with the same file list as the development build, but not the same
+models. The Silero download took `master`, and `master` no longer holds the model the
+extension was tuned with: the clean clone got a 2 204 103-byte file (SHA-256 `f6f4407b...`),
+the shipped one is 2 327 524 bytes (`1a153a22...`). Every Silero tag from v5.1 to v6.2.1
+was fetched and hashed:
+
+| Tag            | SHA-256 (first 16)  |
+| -------------- | ------------------- |
+| v5.1, v5.1.2   | `2623a2953f6ff3d2`  |
+| v6.0, v6.1     | `597d30b3ec076608`  |
+| v6.2, v6.2.1   | `1a153a22f4509e29`  |
+
+So the shipped VAD is v6.2, and every VAD threshold in this file was measured on it. Nothing
+here says the newer model is worse; it was simply never measured, and a build that picks it
+up does so silently. The scripts and the README now name `v6.2.1`.
+
+The Hugging Face downloads were not affected yet, but pointed at `main` the same way. Each
+is now pinned to a commit whose files were checked against the shipped ones - LFS SHA-256
+for the ONNX files, the git blob hash for `tokens.txt`, all matching:
+
+| Model                                      | Commit     |
+| ------------------------------------------ | ---------- |
+| Wespeaker/wespeaker-ecapa-tdnn512-LM       | `a2f3dcb1` |
+| onnx-community/pyannote-segmentation-3.0   | `733a93b6` |
+| TalTechNLP/streaming-zipformer-large.et-en | `2812262b` |
+
+The same clean build also showed that `npm run wordlist` alone gives the OpenSubtitles list
+(224 323 forms), not the shipped one (234 243). Merging the kept Riigikogu frequency file
+with `--merge` reproduces the shipped list byte for byte; fetching the stenograms anew was
+not tried, so whether today's API returns the same counts is open. The README now gives both
+commands.

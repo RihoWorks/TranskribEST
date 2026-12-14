@@ -240,7 +240,8 @@ arrived at, including the measurements that killed several plausible ideas, and
 
 **To build it**
 
-- **Node.js 20+** and npm.
+- **Node.js 20.19+** (or 22.13+) and npm. ESLint needs that; the build itself also ran on
+  20.13.
 - No native toolchain. The ASR package comes prebuilt from the
   [releases](https://github.com/RihoWorks/TranskribEST/releases/tag/asr-wasm-et-en).
 
@@ -274,7 +275,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\download_silero_vad.ps1
 # Speaker segmentation — pyannote-segmentation-3.0, ~6 MB
 New-Item -ItemType Directory -Force public\models\pyannote\segmentation-3.0\onnx
 curl.exe -L --fail --output public\models\pyannote\segmentation-3.0\onnx\model.onnx `
-  "https://huggingface.co/onnx-community/pyannote-segmentation-3.0/resolve/main/onnx/model.onnx"
+  "https://huggingface.co/onnx-community/pyannote-segmentation-3.0/resolve/733a93b6473d019a773298e08cefa686894b1854/onnx/model.onnx"
 
 # ASR weights — only needed to rebuild the WASM package yourself (see below)
 powershell -ExecutionPolicy Bypass -File .\scripts\download_taltech_et_en_model.ps1
@@ -287,20 +288,37 @@ so the equivalent is three commands:
 mkdir -p public/models/ecapa public/models/silero public/models/pyannote/segmentation-3.0/onnx
 
 curl -L --fail -o public/models/ecapa/voxceleb_ECAPA512_LM.onnx \
-  https://huggingface.co/Wespeaker/wespeaker-ecapa-tdnn512-LM/resolve/main/voxceleb_ECAPA512_LM.onnx
+  https://huggingface.co/Wespeaker/wespeaker-ecapa-tdnn512-LM/resolve/a2f3dcb1c8702caccc7a55ceb57f5e8d1842112b/voxceleb_ECAPA512_LM.onnx
 
 curl -L --fail -o public/models/silero/silero_vad.onnx \
-  https://github.com/snakers4/silero-vad/raw/master/src/silero_vad/data/silero_vad.onnx
+  https://github.com/snakers4/silero-vad/raw/v6.2.1/src/silero_vad/data/silero_vad.onnx
 
 curl -L --fail -o public/models/pyannote/segmentation-3.0/onnx/model.onnx \
-  https://huggingface.co/onnx-community/pyannote-segmentation-3.0/resolve/main/onnx/model.onnx
+  https://huggingface.co/onnx-community/pyannote-segmentation-3.0/resolve/733a93b6473d019a773298e08cefa686894b1854/onnx/model.onnx
 ```
+
+Every model URL is pinned to a tag or commit rather than a branch: these are the files the
+extension was tuned against and ships. Silero's master branch has already moved to a
+different model since, so an unpinned download would build an extension with a VAD that was
+never measured.
 
 **Both** — the Estonian wordlist for split-word repair, ~3 MB:
 
 ```bash
 npm run wordlist
 ```
+
+That is the OpenSubtitles list alone. The shipped list also folds in Riigikogu plenary
+stenograms, which add the formal vocabulary of news and politics (`julgeolekumaksu`,
+`kaitsevõimekuse`); [docs/TUNING.md](docs/TUNING.md) has what it measured. The Riigikogu API
+allows one request per second, so the fetch takes a few minutes:
+
+```bash
+node scripts/fetch-riigikogu.mjs --start 2025-09-01 --end 2026-06-30
+npm run wordlist -- --merge experiments/wordlist/riigikogu.txt
+```
+
+The extension works with either list; the merge is a small gain in split-word repair.
 
 Then the ASR package: the sherpa-onnx WASM runtime with the TalTech model baked in, ~126 MB.
 Download `transkribest-asr-wasm-et-en-0.4.0.zip` from the

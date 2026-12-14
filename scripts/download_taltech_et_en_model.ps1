@@ -23,9 +23,12 @@ param(
 # that the cheaper precision costs nothing, taken on the principle that where size does
 # not matter, the compromise should not be made. Any benefit would show on hard audio,
 # where decisions are close, and that was not available to test with.
+#
+# Pinned to a Hugging Face commit, not main; its four files are the ones baked into the
+# shipped WASM package.
 
 $ErrorActionPreference = "Stop"
-$repo = "https://huggingface.co/TalTechNLP/streaming-zipformer-large.et-en/resolve/main"
+$repo = "https://huggingface.co/TalTechNLP/streaming-zipformer-large.et-en/resolve/2812262bd4fd5d4327dc09ca0e6c19e8a32a03d6"
 
 # source file on HF -> local name the WASM build expects
 $files = @{

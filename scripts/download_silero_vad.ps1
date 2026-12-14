@@ -2,14 +2,18 @@ param(
     [string] $OutputDir = "public\models\silero"
 )
 
-# Downloads the Silero VAD (v5) ONNX model (~2 MB). The speaker worker runs it to
+# Downloads the Silero VAD ONNX model (~2 MB). The speaker worker runs it to
 # keep only speech before computing a speaker embedding, so silence and non-speech
 # gaps do not corrupt the embedding (better diarization, especially in noise).
 #
 # Model: https://github.com/snakers4/silero-vad (MIT).
+#
+# Pinned to the v6.2.1 tag, the model the extension was tuned and ships with (SHA-256
+# 1a153a22f4509e29...). The master branch has since moved to a different model, so an
+# unpinned download silently builds an extension whose VAD nobody measured.
 
 $ErrorActionPreference = "Stop"
-$url = "https://github.com/snakers4/silero-vad/raw/master/src/silero_vad/data/silero_vad.onnx"
+$url = "https://github.com/snakers4/silero-vad/raw/v6.2.1/src/silero_vad/data/silero_vad.onnx"
 $file = "silero_vad.onnx"
 
 New-Item -ItemType Directory -Force -Path $OutputDir | Out-Null
