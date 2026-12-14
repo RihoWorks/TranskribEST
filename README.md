@@ -2,8 +2,8 @@
 
 **Live Estonian transcription with speaker diarization, running entirely on your own
 machine.** A Chrome extension that transcribes the active tab's audio — Teams, Meet,
-Zoom web, YouTube, podcasts, lectures, radio archives — or your microphone into an
-in-page panel, with each line attributed to a speaker.
+Zoom web, YouTube, podcasts, lectures, radio archives — and your microphone, or the
+microphone alone, into an in-page panel, with each line attributed to a speaker.
 
 No backend. No account. No cloud speech API. The audio never leaves the browser.
 
@@ -87,8 +87,10 @@ this language, in a browser, there is no alternative to bringing your own models
 
 **Capture**
 
-- Chrome MV3 extension: active-tab audio via `chrome.tabCapture`, or microphone audio
-  via `getUserMedia`. The sources are separate modes.
+- Chrome MV3 extension: active-tab audio via `chrome.tabCapture`, microphone audio via
+  `getUserMedia`, or both at once. With both, each source has its own recognizer, their
+  lines are placed on one timeline, and the microphone is one speaker, "Mikrofon" — it is
+  not diarized on its own yet. The microphone alone (a memo) is diarized like a tab.
 - The tab stays audible: an `AudioWorkletNode` mono-downmixes a copy for the pipeline
   while playback continues untouched. Optional monitor mute.
 - Silent/DRM-stream detection — protected media that captures as silence is reported as
@@ -160,9 +162,11 @@ this language, in a browser, there is no alternative to bringing your own models
   corrected at Stop. Off by default,
   the store is listed on hover and cleared with a separate "Unusta" — a named voice print
   identifies a specific person, so read [PRIVACY.md](PRIVACY.md) before turning it on.
-- **Nothing clusters during capture.** Segments pool up and the whole grouping happens at
-  Stop. Chunked "checkpoint" clustering used to run every 1000 segments; it was removed on
-  2026-08-25 once measurement showed the fallback it fed was worse than the one behind it —
+- **During capture, labels are online guesses.** Each new run joins the nearest known
+  speaker or opens a new one (a diart-style registry), and recent lines are regrouped by
+  average linkage; a line older than 30 s is left alone until Stop. Only Stop regroups the
+  whole pool. Chunked "checkpoint" clustering used to run every 1000 segments; it was
+  removed once measurement showed the fallback it fed was worse than the one behind it —
   6.9 speakers off the truth against 1.1.
 - **A pinned speaker count** goes to k-means, the one clusterer here that can be told a
   count. HDBSCAN reads it from density; the agglomerative routes have to force their merge
@@ -204,7 +208,7 @@ Five contexts, each with a job:
 | Context                                                                               | Responsibility                                                                  |
 | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | `background.ts` (service worker)                                                      | capture and offscreen lifecycle, seq-ordered message routing                    |
-| `offscreen/offscreen.ts`                                                              | tab capture, audio fan-out to workers, rolling diarization, on-Stop relabel     |
+| `offscreen/` (offscreen document)                                                     | capture sessions and channels, audio fan-out, rolling diarization, Stop relabel |
 | `content/overlay.ts`                                                                  | the in-page panel: lines, timestamps, speaker chips, export                     |
 | `workers/speaker.worker.ts`                                                           | pyannote segmentation, ECAPA embedding, Stop-time clustering and identification |
 | `workers/segmenter.worker.ts`, `vad.worker.ts`, `public/workers/sherpa-asr.worker.js` | sentence cutting and split-word repair, VAD, ASR                                |
@@ -344,9 +348,12 @@ Chrome internal pages (`chrome://…`) cannot be captured.
 
 ## Usage
 
-Choose **Vahekaart** or **Mikrofon**, start capture, let it run, press Stop. During capture the panel shows live text and a
-provisional speaker label per line; on Stop the whole transcript is relabelled from the
-complete evidence, which is more consistent than anything available mid-recording.
+The two switches beside Start choose the sources: **Vahekaart** (the tab, on when the
+panel opens), **Mikrofon**, or both. During a tab capture the Mikrofon switch brings the
+microphone in, and after that mutes and unmutes it. Start, let it run, press Stop. During
+capture the panel shows live text and a provisional speaker label per line; on Stop the
+whole transcript is relabelled from the complete evidence, which is more consistent than
+anything available mid-recording.
 
 Click a speaker chip to rename that speaker everywhere, or to move a single line to a
 different speaker. Manual correction is the intended escape hatch — diarization is never
@@ -464,10 +471,11 @@ pattern that is easy to believe and cheap to check.
 
 ### The harness
 
-`experiments/` holds the scoring scripts. `evaluate_der.py` — which produces the DER
-numbers above — is included in this repository; the rest of the harness (line-level
-purity/coverage scoring, WER against ERR transcripts, split-word counting) depends on
-locally fetched ERR material and is not redistributed.
+`experiments/` holds the scoring, replay and measurement scripts: `evaluate_der.py`, which
+produces the DER numbers above, WER scoring against ERR transcripts, and the offline probes
+behind the constants in [docs/TUNING.md](docs/TUNING.md). The material they run on is not
+redistributed — ERR audio and transcripts, and the hand-made speaker annotation — so they
+need it fetched or made locally.
 
 The harness exists so that a claim about a change can be checked instead of asserted, and
 [docs/TUNING.md](docs/TUNING.md) records several ideas that looked obviously good and
@@ -541,8 +549,9 @@ transcript; all three were obvious the moment something measured them.
 - **Playback-position timestamps need reachable media.** They fall back to
   elapsed-since-start for live streams (`duration === Infinity`), cross-origin iframe
   players and Web Audio sources.
-- **Tab or microphone audio only.** The extension does not capture desktop/system audio
-  or combine the two sources in one recording.
+- **Tab and microphone audio only.** The extension does not capture desktop/system audio.
+  In a capture with both, the microphone is one speaker, "Mikrofon", however many people
+  sit behind it.
 - **The JSON export is user-facing**, not a full debug dump. It includes readable
   timestamps, optional millisecond boundaries, speaker labels, confidence and text; it
   deliberately omits internal routing fields.
@@ -558,7 +567,10 @@ transcript; all three were obvious the moment something measured them.
 
 ```text
 src/background.ts                 service worker: capture/offscreen lifecycle, seq-ordered routing
-src/offscreen/offscreen.ts        tab capture → ASR / segmenter / speaker / VAD workers, on-Stop relabel
+src/offscreen/offscreen.ts        offscreen document: background commands in, owns the workers
+src/offscreen/capture-session.ts  one capture from Start to disposal, with its channels and lines
+src/offscreen/capture-channel.ts  one audio source (tab or microphone): its clock, level and mute
+src/offscreen/diarization.ts      rolling pass during capture, final pass at Stop, re-cluster
 src/content/overlay.ts            in-page transcript panel (timestamps, confidence, speaker colours)
 src/content/overlay.css           right-side panel and collapsed edge styles
 src/types/messages/               protocol types grouped by owning context
@@ -582,7 +594,7 @@ docs/ARCHITECTURE.md              components, message flow, model internals
 docs/BUILD_WASM.md                sherpa-onnx WASM build pipeline
 docs/TUNING.md                    diarization thresholds and the measurements behind them
 
-experiments/                      DER scoring script (not shipped with the extension)
+experiments/                      scoring, replay and measurement scripts (not shipped)
 ```
 
 ## Third-party components and licences
@@ -642,7 +654,7 @@ TypeScript for the browser:
   `DIART_RHO_UPDATE`).
 
 No diart code is included, so this is credit rather than a licence obligation. What is not
-from diart: re-clustering the whole pool with HDBSCAN on every pass and at Stop, and the
+from diart: re-clustering the whole pool with HDBSCAN at Stop, and the
 voice gallery that carries names from one recording to the next.
 
 **Kiirkirjutaja** ([alumae/kiirkirjutaja](https://github.com/alumae/kiirkirjutaja)),
