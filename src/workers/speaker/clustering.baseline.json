@@ -1,0 +1,86 @@
+{
+  "eesti_eso_222.json": {
+    "clusters": 4,
+    "noise": 0.4095,
+    "purity": 1,
+    "unplaced": 0.0059
+  },
+  "lecture-solo-laptop.json": {
+    "clusters": 3,
+    "noise": 0.0624,
+    "purity": 1,
+    "unplaced": 0.0093
+  },
+  "nr-22088_offline.json": {
+    "clusters": 18,
+    "noise": 0.0625,
+    "purity": 0.9536,
+    "unplaced": 0.0119
+  },
+  "nr-22088_r1758.json": {
+    "clusters": 18,
+    "noise": 0.0782,
+    "purity": 0.9524,
+    "unplaced": 0.0143
+  },
+  "nr-22088_r1905.json": {
+    "clusters": 17,
+    "noise": 0.0679,
+    "purity": 0.9366,
+    "unplaced": 0.0154
+  },
+  "nr-22088_r2007.json": {
+    "clusters": 17,
+    "noise": 0.0654,
+    "purity": 0.9392,
+    "unplaced": 0.0136
+  },
+  "nr-22088_r2037.json": {
+    "clusters": 17,
+    "noise": 0.0573,
+    "purity": 0.9411,
+    "unplaced": 0.014
+  },
+  "paevakaja-19-03-1994.json": {
+    "clusters": 2,
+    "noise": 0,
+    "purity": 0.9698,
+    "unplaced": 0
+  },
+  "paevakaja-nr-21013.json": {
+    "clusters": 12,
+    "noise": 0.0508,
+    "purity": 0.9337,
+    "unplaced": 0.0073
+  },
+  "paevakaja-nr-22143.json": {
+    "clusters": 14,
+    "noise": 0.0374,
+    "purity": 0.9683,
+    "unplaced": 0.0015
+  },
+  "paevakaja-nr-22143_teine_jooks.json": {
+    "clusters": 14,
+    "noise": 0.0355,
+    "purity": 0.9638,
+    "unplaced": 0.0011
+  },
+  "paevakaja-paevakaja-nr-19117.json": {
+    "clusters": 16,
+    "noise": 0.0452,
+    "purity": 0.9266,
+    "unplaced": 0.0135
+  },
+  "paevakaja-paevakaja-nr-19798.json": {
+    "clusters": 17,
+    "noise": 0.0117,
+    "purity": 0.9482,
+    "unplaced": 0.0015
+  },
+  "youtube-WKtzSo6K9s4_full.json": {
+    "clusters": 2,
+    "noise": 0.0846,
+    "purity": 1,
+    "unplaced": 0.006
+  }
+}

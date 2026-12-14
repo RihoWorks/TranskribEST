@@ -1,0 +1,46 @@
+node_modules/
+dist/
+public/sherpa/
+public/models/
+public/wordlist/
+models/
+.build/
+__pycache__/
+*.pyc
+experiments/
+.claude/
+/release/names.private.json
+
+# ...except the AS-norm cohort. 47 KB, built from our own measurement pools rather than
+# downloaded from anywhere, and the extension is measurably worse without it: identification
+# falls back to a raw cosine bar that misnames people as the store grows. The negations must
+# come after both `public/models/` and `models/`, and must re-include every parent, because
+# git will not look inside an excluded directory.
+!public/models/
+public/models/*
+!public/models/cohort/
+!public/models/cohort/*
+
+# ...and except the experiment SCRIPTS. The measurement code is how every number in
+# docs/TUNING.md was arrived at, and it is small. What it reads and writes is not kept:
+# recordings, model copies, node_modules and run outputs are 144 MB of the 147, and all of
+# it is either re-downloadable or re-derivable from the scripts themselves.
+#
+# Same shape as the cohort exception above - every parent has to be re-included before a
+# child can be, because git will not look inside an excluded directory. `__pycache__/` is
+# matched earlier and nothing here re-includes it.
+!experiments/
+experiments/*
+!experiments/*/
+experiments/*/*
+!experiments/*/scripts/
+# probes/ is a SIBLING of scripts/, not a child, so a settled probe keeps the directory
+# depth every one of them computes its paths from: `new URL("../../../", import.meta.url)`
+# for the repo root, and "../out/pools" for the material. Nesting them would have meant
+# editing fifty files to move fifty files.
+!experiments/*/probes/
+!experiments/*/*.mjs
+!experiments/*/*.cjs
+!experiments/*/*.py
+# Label dumps that happen to live in scripts/. Output, not code.
+experiments/*/scripts/shipped_*.json

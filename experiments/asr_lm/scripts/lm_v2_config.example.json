@@ -1,0 +1,30 @@
+{
+  "tokens": "models/streaming-zipformer-et-en/tokens.txt",
+  "output_dir": "experiments/asr_lm/out/lm_v2",
+  "validation_percent": 5,
+  "max_tokens": 128,
+  "verbalize_numbers": false,
+  "exclude_paths": [
+    "experiments/paevakaja_30_validation/out/err_transcripts"
+  ],
+  "sources": [
+    {
+      "name": "paevakaja_err_silver_train",
+      "path": "experiments/asr_lm/out/lm_v2_sources/err_transcripts",
+      "text_keys": ["content", "text", "transcript"],
+      "id_keys": ["show_id", "slug", "id"],
+      "group_files": true,
+      "source_kind": "silver_transcript",
+      "license_status": "local_research_only"
+    },
+    {
+      "name": "paevakaja_1000_synopses",
+      "path": "experiments/asr_lm/out/lm_v2_sources/paevakaja_1000_synopses/eligible.jsonl",
+      "text_keys": ["text"],
+      "id_keys": ["id"],
+      "group_files": false,
+      "source_kind": "weak_metadata",
+      "license_status": "local_research_only"
+    }
+  ]
+}

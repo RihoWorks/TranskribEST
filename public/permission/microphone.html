@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="et">
+  <head>
+    <meta charset="utf-8" />
+    <title>TranskribEST - mikrofoni luba</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #ffffff;
+        --fg: #1f1f1f;
+        --muted: #5f6368;
+        --ok: #188038;
+        --bad: #c5221f;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #202124;
+          --fg: #e8eaed;
+          --muted: #9aa0a6;
+          --ok: #81c995;
+          --bad: #f28b82;
+        }
+      }
+      body {
+        margin: 0;
+        padding: 18px 20px;
+        background: var(--bg);
+        color: var(--fg);
+        font: 14px/1.45 system-ui, sans-serif;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 16px;
+      }
+      p {
+        margin: 0 0 8px;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .ok {
+        color: var(--ok);
+      }
+      .bad {
+        color: var(--bad);
+      }
+      button {
+        margin-top: 4px;
+        padding: 5px 12px;
+        font: inherit;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>TranskribEST vajab mikrofoni</h1>
+    <p>Heli töödeldakse ainult sinu arvutis. Mikrofon on kasutusel ainult siis, kui oled valinud <strong>Mikrofon</strong> ja vajutanud <strong>Alusta</strong>.</p>
+    <p id="state" class="muted">Chrome küsib nüüd luba…</p>
+    <button id="retry" type="button" hidden>Küsi uuesti</button>
+    <script src="microphone.js"></script>
+  </body>
+</html>

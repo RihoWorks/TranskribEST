@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="et">
+  <head>
+    <meta charset="utf-8" />
+    <title>TranskribEST</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #ffffff;
+        --fg: #1f1f1f;
+        --muted: #5f6368;
+        --accent: #c5221f;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #202124;
+          --fg: #e8eaed;
+          --muted: #9aa0a6;
+          --accent: #f28b82;
+        }
+      }
+      body {
+        margin: 0;
+        padding: 14px 16px;
+        width: 280px;
+        background: var(--bg);
+        color: var(--fg);
+        font: 13px/1.45 system-ui, sans-serif;
+      }
+      h1 {
+        margin: 0 0 6px;
+        font-size: 14px;
+        color: var(--accent);
+      }
+      p {
+        margin: 0;
+      }
+      .hint {
+        margin-top: 8px;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Siin ei saa transkribeerida</h1>
+    <p id="reason">Sellel lehel ei lase Chrome laiendustel töötada.</p>
+    <p class="hint">Ava leht, kus heli mängib, ja klõpsa ikoonile seal.</p>
+    <script src="unavailable.js"></script>
+  </body>
+</html>

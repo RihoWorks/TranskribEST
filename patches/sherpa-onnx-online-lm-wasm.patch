@@ -1,0 +1,192 @@
+diff --git a/sherpa-onnx/c-api/c-api.cc b/sherpa-onnx/c-api/c-api.cc
+index 4648bbce..168231e4 100644
+--- a/sherpa-onnx/c-api/c-api.cc
++++ b/sherpa-onnx/c-api/c-api.cc
+@@ -130,6 +130,20 @@ static sherpa_onnx::OnlineRecognizerConfig GetOnlineRecognizerConfig(
+   recognizer_config.model_config.bpe_vocab =
+       SHERPA_ONNX_OR(config->model_config.bpe_vocab, "");
+ 
++  recognizer_config.lm_config.model =
++      SHERPA_ONNX_OR(config->lm_config.model, "");
++  recognizer_config.lm_config.scale =
++      config->lm_config.scale != 0 ? config->lm_config.scale : 0.5f;
++  recognizer_config.lm_config.lm_num_threads =
++      SHERPA_ONNX_OR(config->lm_config.num_threads, 1);
++  recognizer_config.lm_config.lm_provider =
++      SHERPA_ONNX_OR(config->lm_config.provider, "cpu");
++  if (recognizer_config.lm_config.lm_provider.empty()) {
++    recognizer_config.lm_config.lm_provider = "cpu";
++  }
++  recognizer_config.lm_config.shallow_fusion =
++      config->lm_config.shallow_fusion != 0;
++
+   recognizer_config.decoding_method =
+       SHERPA_ONNX_OR(config->decoding_method, "greedy_search");
+   if (recognizer_config.decoding_method.empty()) {
+diff --git a/sherpa-onnx/c-api/c-api.h b/sherpa-onnx/c-api/c-api.h
+index b0155da1..1d683c1f 100644
+--- a/sherpa-onnx/c-api/c-api.h
++++ b/sherpa-onnx/c-api/c-api.h
+@@ -300,6 +300,20 @@ typedef struct SherpaOnnxHomophoneReplacerConfig {
+   const char *rule_fsts;
+ } SherpaOnnxHomophoneReplacerConfig;
+ 
++/** @brief Configuration for an online neural language model. */
++typedef struct SherpaOnnxOnlineLMConfig {
++  /** Path to the stateful RNN language-model ONNX file. */
++  const char *model;
++  /** Shallow-fusion interpolation scale. */
++  float scale;
++  /** Number of threads used by the language model. */
++  int32_t num_threads;
++  /** Execution provider used by the language model. */
++  const char *provider;
++  /** Non-zero enables token-by-token shallow fusion. */
++  int32_t shallow_fusion;
++} SherpaOnnxOnlineLMConfig;
++
+ /**
+  * @brief Configuration for a streaming ASR recognizer.
+  *
+@@ -340,6 +354,8 @@ typedef struct SherpaOnnxOnlineRecognizerConfig {
+   SherpaOnnxFeatureConfig feat_config;
+   /** Streaming model configuration. */
+   SherpaOnnxOnlineModelConfig model_config;
++  /** Optional neural language model used by modified beam search. */
++  SherpaOnnxOnlineLMConfig lm_config;
+ 
+   /** Decoding method, for example "greedy_search" or "modified_beam_search". */
+   const char *decoding_method;
+diff --git a/wasm/asr/sherpa-onnx-asr.js b/wasm/asr/sherpa-onnx-asr.js
+index 39abb821..091ca2b2 100644
+--- a/wasm/asr/sherpa-onnx-asr.js
++++ b/wasm/asr/sherpa-onnx-asr.js
+@@ -442,6 +442,23 @@ function initSherpaOnnxOnlineCtcFstDecoderConfig(config, Module) {
+   return {ptr: ptr, len: len, buffer: buffer};
+ }
+ 
++function initSherpaOnnxOnlineLMConfig(config, Module) {
++  const modelLen = Module.lengthBytesUTF8(config.model || '') + 1;
++  const providerLen = Module.lengthBytesUTF8(config.provider || 'cpu') + 1;
++  const buffer = Module._malloc(modelLen + providerLen);
++  Module.stringToUTF8(config.model || '', buffer, modelLen);
++  Module.stringToUTF8(config.provider || 'cpu', buffer + modelLen, providerLen);
++
++  const len = 5 * 4;
++  const ptr = Module._malloc(len);
++  Module.setValue(ptr, buffer, 'i8*');
++  Module.setValue(ptr + 4, config.scale ?? 0.5, 'float');
++  Module.setValue(ptr + 8, config.numThreads || 1, 'i32');
++  Module.setValue(ptr + 12, buffer + modelLen, 'i8*');
++  Module.setValue(ptr + 16, config.shallowFusion ?? 1, 'i32');
++  return {ptr: ptr, len: len, buffer: buffer};
++}
++
+ function initSherpaOnnxOnlineRecognizerConfig(config, Module) {
+   if (!('featConfig' in config)) {
+     config.featConfig = {
+@@ -457,6 +474,16 @@ function initSherpaOnnxOnlineRecognizerConfig(config, Module) {
+     };
+   }
+ 
++  if (!('lmConfig' in config)) {
++    config.lmConfig = {
++      model: '',
++      scale: 0.5,
++      numThreads: 1,
++      provider: 'cpu',
++      shallowFusion: 1,
++    };
++  }
++
+   if (!('hotwordsBuf' in config)) {
+     config.hotwordsBuf = '';
+   }
+@@ -474,11 +501,13 @@ function initSherpaOnnxOnlineRecognizerConfig(config, Module) {
+ 
+   const feat = initSherpaOnnxFeatureConfig(config.featConfig, Module);
+   const model = initSherpaOnnxOnlineModelConfig(config.modelConfig, Module);
++  const lm = initSherpaOnnxOnlineLMConfig(config.lmConfig, Module);
+   const ctcFstDecoder = initSherpaOnnxOnlineCtcFstDecoderConfig(
+       config.ctcFstDecoderConfig, Module)
+   const hr = initSherpaOnnxHomophoneReplacerConfig(config.hr, Module);
+ 
+-  const len = feat.len + model.len + 8 * 4 + ctcFstDecoder.len + 5 * 4 + hr.len;
++  const len = feat.len + model.len + lm.len + 8 * 4 +
++      ctcFstDecoder.len + 5 * 4 + hr.len;
+   const ptr = Module._malloc(len);
+ 
+   let offset = 0;
+@@ -488,6 +517,9 @@ function initSherpaOnnxOnlineRecognizerConfig(config, Module) {
+   Module._CopyHeap(model.ptr, model.len, ptr + offset);
+   offset += model.len;
+ 
++  Module._CopyHeap(lm.ptr, lm.len, ptr + offset);
++  offset += lm.len;
++
+   const decodingMethodLen =
+       Module.lengthBytesUTF8(config.decodingMethod || 'greedy_search') + 1;
+   const hotwordsFileLen = Module.lengthBytesUTF8(config.hotwordsFile || '') + 1;
+@@ -517,7 +549,7 @@ function initSherpaOnnxOnlineRecognizerConfig(config, Module) {
+       config.hotwordsBuf || '', buffer + offset, hotwordsBufLen);
+   offset += hotwordsBufLen;
+ 
+-  offset = feat.len + model.len;
++  offset = feat.len + model.len + lm.len;
+   Module.setValue(ptr + offset, buffer, 'i8*');  // decoding method
+   offset += 4;
+ 
+@@ -576,6 +608,7 @@ function initSherpaOnnxOnlineRecognizerConfig(config, Module) {
+     len: len,
+     feat: feat,
+     model: model,
++    lm: lm,
+     ctcFstDecoder: ctcFstDecoder,
+     hr: hr,
+   };
+@@ -657,6 +690,13 @@ function createOnlineRecognizer(Module, myConfig) {
+   let recognizerConfig = {
+     featConfig: featureConfig,
+     modelConfig: onlineModelConfig,
++    lmConfig: {
++      model: '',
++      scale: 0.5,
++      numThreads: 1,
++      provider: 'cpu',
++      shallowFusion: 1,
++    },
+     decodingMethod: 'greedy_search',
+     maxActivePaths: 4,
+     enableEndpoint: 1,
+diff --git a/wasm/asr/sherpa-onnx-wasm-main-asr.cc b/wasm/asr/sherpa-onnx-wasm-main-asr.cc
+index 94c1e716..24c54f26 100644
+--- a/wasm/asr/sherpa-onnx-wasm-main-asr.cc
++++ b/wasm/asr/sherpa-onnx-wasm-main-asr.cc
+@@ -25,10 +25,12 @@ static_assert(sizeof(SherpaOnnxOnlineModelConfig) ==
+                       sizeof(SherpaOnnxOnlineToneCtcModelConfig),
+               "");
+ static_assert(sizeof(SherpaOnnxFeatureConfig) == 2 * 4, "");
++static_assert(sizeof(SherpaOnnxOnlineLMConfig) == 5 * 4, "");
+ static_assert(sizeof(SherpaOnnxOnlineCtcFstDecoderConfig) == 2 * 4, "");
+ static_assert(sizeof(SherpaOnnxOnlineRecognizerConfig) ==
+                   sizeof(SherpaOnnxFeatureConfig) +
+-                      sizeof(SherpaOnnxOnlineModelConfig) + 8 * 4 +
++                      sizeof(SherpaOnnxOnlineModelConfig) +
++                      sizeof(SherpaOnnxOnlineLMConfig) + 8 * 4 +
+                       sizeof(SherpaOnnxOnlineCtcFstDecoderConfig) + 5 * 4 +
+                       sizeof(SherpaOnnxHomophoneReplacerConfig),
+               "");
+@@ -71,6 +73,13 @@ void MyPrint(SherpaOnnxOnlineRecognizerConfig *config) {
+           model_config->tokens_buf ? model_config->tokens_buf : "");
+   fprintf(stdout, "tokens_buf_size: %d\n", model_config->tokens_buf_size);
+ 
++  fprintf(stdout, "----------online lm config----------\n");
++  fprintf(stdout, "model: %s\n", config->lm_config.model);
++  fprintf(stdout, "scale: %.3f\n", config->lm_config.scale);
++  fprintf(stdout, "num_threads: %d\n", config->lm_config.num_threads);
++  fprintf(stdout, "provider: %s\n", config->lm_config.provider);
++  fprintf(stdout, "shallow_fusion: %d\n", config->lm_config.shallow_fusion);
++
+   fprintf(stdout, "----------feat config----------\n");
+   fprintf(stdout, "sample rate: %d\n", feat->sample_rate);
+   fprintf(stdout, "feat dim: %d\n", feat->feature_dim);

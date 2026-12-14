@@ -1,0 +1,454 @@
+<!doctype html>
+<!--
+  What the extension does, for somebody who has not used it.
+
+  A page rather than a panel: this is a document, and the overlay is 430 px of sidebar over
+  whatever the user is listening to. It is also the one place the CC-BY-4.0 attribution the
+  WeSpeaker model requires reaches an actual user, rather than sitting in NOTICE.md in the
+  repository.
+
+  No script. Nothing here needs to change at runtime, and the extension's CSP allows
+  script-src 'self' only - a page that cannot execute anything is the easiest kind to trust.
+  Every figure comes from NOTICE.md, which was checked against each project's own metadata.
+-->
+<html lang="et">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TranskribEST - mida see teeb</title>
+    <style>
+      :root {
+        --bg: #12141f;
+        --panel: #1b1f2e;
+        --text: #eaf0fb;
+        --muted: #94a2bd;
+        --accent: #5b8cff;
+        --accent-2: #22d3ee;
+        --line: rgb(255 255 255 / 10%);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        padding: 40px 20px 80px;
+        background: linear-gradient(180deg, #1b1f2e 0%, #12141f 40%, #0d0f17 100%);
+        background-attachment: fixed;
+        color: var(--text);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        font-size: 15px;
+        line-height: 1.65;
+      }
+
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+      }
+
+      h1 {
+        margin: 0 0 4px;
+        font-size: 26px;
+        letter-spacing: 0.2px;
+        background: linear-gradient(90deg, var(--accent), var(--accent-2));
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+
+      .sub {
+        margin: 0 0 36px;
+        color: var(--muted);
+      }
+
+      h2 {
+        margin: 40px 0 10px;
+        font-size: 17px;
+        letter-spacing: 0.2px;
+      }
+
+      h2::before {
+        content: "";
+        display: block;
+        width: 34px;
+        height: 2px;
+        margin-bottom: 12px;
+        background: linear-gradient(90deg, var(--accent), transparent);
+      }
+
+      p {
+        margin: 0 0 12px;
+      }
+
+      /* The one claim worth making impossible to miss. */
+      .key {
+        margin: 0 0 12px;
+        padding: 14px 16px;
+        border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+        border-radius: 10px;
+        background: color-mix(in srgb, var(--accent) 10%, transparent);
+      }
+
+      ul {
+        margin: 0 0 12px;
+        padding-left: 20px;
+      }
+
+      li {
+        margin-bottom: 6px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 4px 0 12px;
+        font-size: 14px;
+      }
+
+      th,
+      td {
+        padding: 9px 10px;
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+        vertical-align: top;
+      }
+
+      th {
+        color: var(--muted);
+        font-weight: 600;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+      }
+
+      td.num {
+        color: var(--muted);
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+
+      a {
+        color: color-mix(in srgb, var(--accent) 85%, var(--text));
+      }
+
+      code {
+        padding: 1px 5px;
+        border-radius: 4px;
+        background: rgb(255 255 255 / 7%);
+        font-size: 13px;
+      }
+
+      .note {
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      footer {
+        margin-top: 48px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        html {
+          scroll-behavior: smooth;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>TranskribEST</h1>
+      <p class="sub">Mida see teeb, kus see toimub ja millest ta koosneb.</p>
+
+      <h2>Lühidalt</h2>
+      <p>
+        Kui vajutad <strong>Alusta</strong>, hakkab laiendus kuulama <strong>selle vahekaardi
+        heli</strong>, mille peal sa oled — mitte teisi vahekaarte. Kui valid paneelis
+        <strong>Mikrofon</strong>, kuulab ta hoopis sinu mikrofoni: memo, dikteerimine, kohalik
+        koosolek. Sellest helist tuleb kolm asja: tekst, ajatemplid ja see, kes millal rääkis.
+      </p>
+      <p class="key">
+        <strong>Heli ei lahku sinu arvutist.</strong> Kõnetuvastus ja kõnelejate eristamine
+        käivad brauseris kohapeal, mudelitega, mis on laienduse sees. Serverisse ei saadeta
+        midagi — ei heli, ei teksti, ei statistikat.
+      </p>
+
+      <h2>Kuidas kasutada</h2>
+      <ul>
+        <li>Ava vahekaart, mille heli tahad transkribeerida, ja vajuta <strong>Alusta</strong>.</li>
+        <li>
+          Oma kõne transkribeerimiseks vali paneeli ülaosas <strong>Mikrofon</strong>. Esimesel
+          korral avaneb väike aken, kus Chrome küsib mikrofoni luba; pärast seda vajuta uuesti
+          <strong>Alusta</strong>. Kui räägid üksi, vali „1 kõneleja“: automaatne tuvastus
+          võib ühe hääle vahel kaheks jagada. Kuni mikrofon on sees, on olekureal punane
+          „mikrofon“ ja ASR-kastis roheline helitaseme riba. <strong>vaigista</strong> olekureal
+          vaigistab mikrofoni vahepeal, salvestust peatamata.
+        </li>
+        <li>
+          Esimesel käivitamisel laadib laiendus mudelid mällu. Paneel näitab laadimist;
+          transkribeerimine algab, kui mudelid on valmis ja vahekaardil mängib heli.
+        </li>
+        <li>
+          Kui oled lõpetanud, vajuta <strong>Peata</strong> ja oota kõnelejate lõplik
+          rühmitamine ära. Pikema salvestuse puhul näitab paneel selle edenemist.
+        </li>
+        <li>
+          Peatatud transkriptis saad kõneleja nimel klõpsates teda ümber nimetada, ridu teise
+          kõneleja alla tõsta või kõnelejaid ühendada. Teksti parandamiseks vajuta
+          <strong>Muuda teksti</strong>.
+        </li>
+        <li>
+          Reale, mille juurde tahad hiljem tagasi tulla, saad lisada järjehoidja: hõive ajal
+          nupuga <strong>Lisa järjehoidja</strong> (see läheb viimasele ekraanil olevale reale),
+          muul ajal rea lõpus oleva lipukesega (⚑), mis ilmub, kui hiir on rea kohal.
+          Järjehoidjad ja nende valikulised märkused on transkripti kohal loendis, kust klõps
+          viib reani. TXT- ja JSON-eksport võtavad need kaasa.
+        </li>
+        <li>Valmis transkripti saad alla laadida TXT-, SRT- või JSON-failina.</li>
+      </ul>
+
+      <h2>Mis tekstiga juhtub</h2>
+      <p>
+        Transkript elab vahekaardi paneelis. Sa võid seda parandada, kõnelejaid ümber
+        nimetada ja üksikuid ridu ühe kõneleja alt teise alla tõsta. Kui tahad ta alles
+        jätta, laadid ta ise alla — TXT, SRT või JSON. Kuni sa seda ei tee, ei kirjutata
+        transkripti kettale.
+      </p>
+
+      <h2>Kõnelejad ja "Mäleta hääli"</h2>
+      <p>
+        Ühe salvestuse sees eristab laiendus kõnelejad alati — nad saavad nimeks "Kõneleja 1",
+        "Kõneleja 2" ja nii edasi. Need numbrid kehtivad ainult ühe salvestuse sees: sama
+        inimene saab järgmises salvestuses uue numbri, kui sa pole tema häält meelde jätnud.
+      </p>
+      <p>
+        Eraldi ja <strong>vaikimisi väljas</strong> on funktsioon, mis peab hääli meeles
+        salvestuste vahel, et sama inimene saaks järgmisel korral sama nime. Kui sa selle
+        sisse lülitad:
+      </p>
+      <ul>
+        <li>
+          meelde jäetakse ainult need, kellele <strong>sina nime annad</strong> — nimetamine
+          ongi see tegu, mis hääle salvestab;
+        </li>
+        <li>
+          salvestatakse <strong>häälesignatuur</strong> — 192-mõõtmeline arvuline vektor,
+          mille järgi mõõdetakse, kus see hääl teiste suhtes asub. Paneelis on sama asi
+          lühiduse mõttes "häälejälg". See ei ole heli ning sellest ei saa taastada, mida
+          inimene ütles;
+        </li>
+        <li>
+          aga see <strong>on</strong> tunnus: just tema abil saab öelda, et kaks salvestust
+          sisaldavad sama inimest. Sellepärast on ta eraldi sisse lülitatav;
+        </li>
+        <li>
+          ühel inimesel võib olla mitu häälesignatuuri, eri salvestustest. Kasu on neist
+          siis, kui nad <strong>erinevad</strong>: peaaegu ühesugune signatuur ei kata
+          midagi, mida teine juba ei kata, aga selgelt erinev katab näiteks telefonikõnet või
+          teist mikrofoni. Paneel näitab iga signatuuri kõrval, kui lähedal ta lähimale
+          teisele on;
+        </li>
+        <li>
+          kõik salvestatu on <strong>sinu arvutis</strong>. Paneeli häälte nupp — see, mis
+          ütleb "Mäletan N inimese häält" — avab loendi, kus saad neid ükshaaval või korraga
+          kustutada. Laienduse eemaldamine kustutab need samuti;
+        </li>
+        <li>
+          mida rohkem inimesi salves, seda suurem on tõenäosus, et <strong>keegi saab vale
+          nime</strong> — iga salvestatud inimene on üks võrdlus juurde. Paneeli number ei ole
+          piirang, vaid näitaja.
+        </li>
+      </ul>
+      <p class="note">
+        Tasub teada: nimega häälesignatuur on kirje, mis tuvastab konkreetse inimese tema
+        hääle järgi. Ta jääb sinu masinasse, aga ta on ikkagi see. Kui salvestad teisi inimesi,
+        mõtle, kas selline kirje on sinu olukorras kohane ja mida seadus sinu asukohas nõuab —
+        Euroopa Liidus on tuvastamiseks kasutatav hääleandmestik isikuandmed.
+      </p>
+
+      <h2>Kuidas see tehniliselt käib</h2>
+      <ul>
+        <li><strong>Heli</strong> võetakse vahekaardilt ja teisendatakse 16 kHz monoks.</li>
+        <li><strong>Kõneaktiivsuse tuvastus (VAD)</strong> otsustab, kus üldse räägitakse.</li>
+        <li><strong>Kõnetuvastus (ASR)</strong> teeb kõnest teksti, sõnade kaupa ajastatuna.</li>
+        <li><strong>Segmenteerija</strong> leiab kohad, kus rääkija vahetub.</li>
+        <li>
+          <strong>Kõnelejaembeddingud</strong> annavad igale lõigule vektori ja need
+          rühmitatakse Peata-hetkel klastritesse, mille eesmärk on koondada ühe inimese
+          lõigud. Väga sarnased hääled võivad siiski sulanduda ning mürane või muutlik hääl
+          võib jaguneda mitmeks klastriks.
+        </li>
+        <li>
+          Kui hääled on meeles, võrreldakse klastreid salvestatud häältega. Nimi pannakse
+          ainult siis, kui sarnasus on piisavalt suur; muidu jääb "Kõneleja N" või küsimus.
+        </li>
+        <li>
+          Sama võrdlus käib ka <strong>salvestuse ajal</strong>, niipea kui ühe kõneleja alt
+          on kogunenud paar sekundit selget kõnet. Seepärast võib nimi ilmuda juba jooksvalt.
+          Ka see on esialgne: Peata-järgne rühmitamine otsustab sildid lõplikult ja võib nime
+          ära võtta või ümber panna.
+        </li>
+        <li>
+          <strong>Väga pika salvestuse</strong> puhul võtab viimane samm aega. Paneel näitab
+          seda ajariba abil ega jää seisma.
+        </li>
+      </ul>
+
+      <h2>Kui kaua Peata-järgne rühmitamine kestab</h2>
+      <p>
+        Rühmitamise maht kasvab ruudus: kaks korda pikem salvestus võtab neli korda kauem.
+        Alltoodud ajad on mõõdetud ühel lauaarvutil (i7&#8209;13700K) ja need on ligikaudsed —
+        vanemal või nõrgemal masinal võib kuluda mitu korda kauem. Ülejäänud töö käib
+        salvestamise ajal jooksvalt ja seda ootamist juurde ei tule.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Salvestuse pikkus</th>
+            <th>Ootamine pärast Peata</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>30 minutit</td>
+            <td class="num">~5 sekundit</td>
+          </tr>
+          <tr>
+            <td>1 tund</td>
+            <td class="num">~20 sekundit</td>
+          </tr>
+          <tr>
+            <td>1,5 tundi</td>
+            <td class="num">~45 sekundit</td>
+          </tr>
+          <tr>
+            <td>2 tundi</td>
+            <td class="num">~1,5 minutit</td>
+          </tr>
+          <tr>
+            <td>3 tundi</td>
+            <td class="num">~3 minutit</td>
+          </tr>
+          <tr>
+            <td>3 tundi 40 minutit</td>
+            <td class="num">~5 minutit</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        Umbes 3 tunni 40 minuti juures on piir. Pikema salvestuse puhul kasutatakse kiiremat,
+        kuid jämedamat rühmitamist, et ootamine ei kasvaks üle mõistliku.
+      </p>
+
+      <h2>Mudelid</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Osa</th>
+            <th>Mudel</th>
+            <th>Litsents</th>
+            <th>Suurus</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Kõnetuvastus (eesti + inglise)</td>
+            <td>
+              <a href="https://huggingface.co/TalTechNLP/streaming-zipformer-large.et-en"
+                >TalTechNLP streaming Zipformer</a
+              >
+            </td>
+            <td>MIT</td>
+            <td class="num">~168 MB<br /><span style="font-size: 12px">int8 + fp32</span></td>
+          </tr>
+          <tr>
+            <td>Kõneleja hääle kirjeldus</td>
+            <td>
+              <a href="https://huggingface.co/Wespeaker/wespeaker-ecapa-tdnn512-LM"
+                >WeSpeaker ECAPA-TDNN 512</a
+              >
+            </td>
+            <td>CC&#8209;BY&#8209;4.0</td>
+            <td class="num">~24 MB</td>
+          </tr>
+          <tr>
+            <td>Kõneleja vahetuse leidmine</td>
+            <td>
+              <a href="https://huggingface.co/onnx-community/pyannote-segmentation-3.0"
+                >pyannote segmentation 3.0</a
+              >
+            </td>
+            <td>MIT</td>
+            <td class="num">~6 MB</td>
+          </tr>
+          <tr>
+            <td>Kõne tuvastamine helist</td>
+            <td><a href="https://github.com/snakers4/silero-vad">Silero VAD</a></td>
+            <td>MIT</td>
+            <td class="num">~2 MB</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p class="note">
+        <strong>Kvanditud on ainult kõnetuvastus</strong> ja sedagi osaliselt: kodeerija on
+        int8-täpsusega, sest fp32-na oleks laiendus mitu korda mahukam. Dekooder ja ühendaja jäid
+        fp32-ks — just seal otsustatakse, milline sõna välja tuleb. Mõõtmine näitab, et
+        kvantimata kodeerija <strong>täpsust juurde ei anna</strong>, aga on tuntavalt
+        aeglasem.
+      </p>
+      <p class="note">
+        Kõnelejate eristamine on tervikuna fp32, nii et kvantimine saab mõjutada ainult
+        teksti, mitte seda, kes millal rääkis.
+      </p>
+
+      <h2>Mootorid ja andmed</h2>
+      <table>
+        <tbody>
+          <tr>
+            <td>ASR-i mootor</td>
+            <td><a href="https://github.com/k2-fsa/sherpa-onnx">sherpa-onnx</a></td>
+            <td>Apache&#8209;2.0</td>
+          </tr>
+          <tr>
+            <td>Mudelite käitaja</td>
+            <td><a href="https://github.com/microsoft/onnxruntime">ONNX Runtime Web</a></td>
+            <td>MIT</td>
+          </tr>
+          <tr>
+            <td>Eesti sõnaloend (poolitatud sõnade parandus)</td>
+            <td>
+              <a href="https://github.com/hermitdave/FrequencyWords">FrequencyWords</a>, <code>content/2018/et</code>
+            </td>
+            <td>MIT</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="note">
+        Sõnaloendit kasutatakse ainult kontrollina "kas see on eesti sõna", et parandada
+        sõnu, mille kõnetuvastus pooleks lõikas. Ühtki subtiitriteksti kaasa ei anta.
+      </p>
+
+      <h2>Omistamine</h2>
+      <p>
+        Kõnelejate eristamine tugineb mudelile
+        <strong>Wespeaker/wespeaker-ecapa-tdnn512-LM</strong>, mis on avaldatud litsentsi
+        <strong>CC&#8209;BY&#8209;4.0</strong> all, mis nõuab autorite nimetamist kõikjal, kus
+        mudelit levitatakse.
+      </p>
+      <p>
+        TranskribEST ise on MIT-litsentsiga. Ülejäänud ülal loetletud osad on kaasa pandud
+        koos oma litsentsidega.
+      </p>
+
+      <footer>
+        Kogu töötlus toimub sinu arvutis. Laiendus ei tee pärast mudelite paigaldamist ühtki
+        võrgupäringut.
+      </footer>
+    </main>
+  </body>
+</html>

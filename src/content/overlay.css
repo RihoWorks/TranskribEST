@@ -1,0 +1,1451 @@
+#et-transcriber-overlay {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 2147483647;
+  /* 430px unless the user dragged it wider (--et-width, set from the left edge), and then
+     never past half the window. Narrow windows still win over both. */
+  width: min(max(430px, min(var(--et-width, 430px), 50vw)), calc(100vw - 18px));
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #eaf0fb;
+  pointer-events: none;
+  --et-accent: #5b8cff;
+  --et-accent-2: #22d3ee;
+  --et-danger: #ff5d6c;
+  --et-muted: #94a2bd;
+}
+
+#et-transcriber-panel {
+  position: relative;
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  gap: 10px;
+  padding: max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
+  border-left: 1px solid color-mix(in srgb, var(--et-accent) 32%, rgb(255 255 255 / 10%));
+  background: linear-gradient(165deg, #1b1f2e 0%, #12141f 55%, #0d0f17 100%);
+  box-shadow: -18px 0 48px rgb(0 0 0 / 46%), inset 1px 0 0 rgb(255 255 255 / 5%);
+  backdrop-filter: blur(16px) saturate(1.15);
+  pointer-events: auto;
+  box-sizing: border-box;
+  transition: transform 180ms ease;
+}
+
+#et-transcriber-overlay.et-collapsed #et-transcriber-panel {
+  transform: translateX(calc(100% - 30px));
+}
+
+.et-head {
+  /* 0 0 auto, not the default 0 1 auto. Every other child of the panel column already says
+     so, which left the head as the ONLY thing flexbox was allowed to crush - so when the
+     status chips wrapped onto a second row ("tuvastatud, klasterdamata: N" arriving beside
+     the rest) the panel ran out of height and took it out of the title bar, which vanished.
+     Pressure belongs on .et-transcript: it is flex: 1 1 auto with min-height 0 and scrolls
+     inside itself, so it can afford to yield and the title cannot. */
+  flex: 0 0 auto;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  justify-content: space-between;
+  gap: 8px;
+  padding-left: 34px;
+}
+
+.et-head strong {
+  position: absolute;
+  top: 6px;
+  left: 40px;
+  right: 40px;
+  /* Centred over the whole head, which means its box lies across the buttons on both
+     sides. It is a label and never wants a click, so it must not take one - without this
+     it swallowed everything below its top edge, and a third button in the row was
+     clickable only in the few pixels above it. */
+  pointer-events: none;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  background: linear-gradient(90deg, var(--et-accent), var(--et-accent-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.et-head-actions {
+  display: grid;
+  gap: 6px;
+  justify-items: end;
+}
+
+.et-window-actions,
+.et-main-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.et-head-actions button,
+.et-result-actions button {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 7px;
+  color: #eaf0fb;
+  background: rgb(255 255 255 / 6%);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease, filter 120ms ease, opacity 120ms ease;
+}
+
+.et-head-actions button:hover:not(:disabled),
+.et-result-actions button:hover:not(:disabled) {
+  background: rgb(255 255 255 / 14%);
+}
+
+/* The way out of a blocked Start, so it sits next to the button it explains. */
+.et-focus-tab {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid color-mix(in srgb, var(--et-accent) 45%, transparent);
+  border-radius: 7px;
+  color: color-mix(in srgb, var(--et-accent) 85%, #eaf0fb);
+  background: rgb(255 255 255 / 6%);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.et-focus-tab:hover {
+  background: rgb(255 255 255 / 14%);
+}
+
+/* Corrective, not routine: it appears only after a merge and is the way back from one.
+   Pushed to the end of the row so it never sits where a habitual click lands. */
+.et-undo-merge {
+  margin-left: auto;
+  border-color: color-mix(in srgb, var(--et-accent) 45%, transparent) !important;
+  color: color-mix(in srgb, var(--et-accent) 85%, #eaf0fb) !important;
+}
+
+.et-head-actions button:disabled,
+.et-result-actions button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+/* Tab audio and the microphone: two switches of their own, apart, each with its dot - both
+   can be on. */
+.et-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.et-head-actions .et-source button {
+  border-radius: 7px;
+  color: color-mix(in srgb, #eaf0fb 62%, transparent);
+}
+
+.et-head-actions .et-source button.et-source-on {
+  border-color: color-mix(in srgb, var(--et-accent) 55%, transparent);
+  color: #eaf0fb;
+  background: color-mix(in srgb, var(--et-accent) 22%, rgb(255 255 255 / 6%));
+}
+
+/* The microphone listening: red, as the mark on the status line was. */
+.et-head-actions .et-source button.et-source-live {
+  border-color: rgb(248 113 113 / 70%);
+  color: #fecaca;
+  background: rgb(248 113 113 / 22%);
+  box-shadow: 0 0 10px rgb(248 113 113 / 35%);
+}
+
+/* In the capture but muted: the same width as ever, the label struck through. */
+.et-head-actions .et-source button.et-source-muted {
+  text-decoration: line-through;
+}
+
+/* Every switch has its dot, so each reads as on or off and none changes width: grey off,
+   the accent on, red and glowing while the microphone listens. */
+.et-head-actions .et-source button::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border-radius: 50%;
+  vertical-align: 1px;
+  background: color-mix(in srgb, #eaf0fb 40%, transparent);
+}
+
+.et-head-actions .et-source button.et-source-on::before {
+  background: var(--et-accent);
+}
+
+.et-head-actions .et-source button.et-source-live::before {
+  background: #f87171;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 18%), 0 0 8px rgb(248 113 113 / 70%);
+}
+
+.et-model {
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 7px;
+  color: #eaf0fb;
+  background: rgb(255 255 255 / 6%);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.et-model:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.et-model option {
+  color: #0d0f17;
+}
+
+#et-transcriber-start {
+  color: #08111f;
+  border-color: transparent;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--et-accent) 88%, white), var(--et-accent));
+  font-weight: 800;
+}
+
+#et-transcriber-start:hover:not(:disabled) {
+  filter: brightness(1.08);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--et-accent) 88%, white), var(--et-accent));
+}
+
+#et-transcriber-start.et-stop-action {
+  color: #fff;
+  border-color: color-mix(in srgb, var(--et-danger) 46%, transparent);
+  background: color-mix(in srgb, var(--et-danger) 26%, rgb(255 255 255 / 6%));
+}
+
+#et-transcriber-start.et-stop-action:hover:not(:disabled) {
+  color: #fff;
+  background: color-mix(in srgb, var(--et-danger) 30%, transparent);
+  border-color: color-mix(in srgb, var(--et-danger) 48%, transparent);
+}
+
+/* Sits with the window controls rather than the main actions: it is about the extension,
+   not about this recording, and it must be reachable before anything has been started. */
+#et-transcriber-info {
+  width: 26px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+#et-transcriber-hide {
+  width: 26px;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1;
+}
+
+#et-transcriber-collapse {
+  position: absolute;
+  top: max(8px, env(safe-area-inset-top));
+  left: 8px;
+  z-index: 1;
+  width: 26px;
+  padding: 0;
+  font-size: 17px;
+  line-height: 1;
+}
+
+.et-edge {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: none;
+  width: 30px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  color: #08111f;
+  background: linear-gradient(180deg, var(--et-accent), var(--et-accent-2));
+  font: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  cursor: pointer;
+}
+
+/* The left edge, for dragging the panel wider. Wider than it looks so it is easy to hit,
+   and over the panel's own border rather than the page. */
+.et-resize {
+  position: absolute;
+  inset: 0 auto 0 -3px;
+  z-index: 2;
+  width: 8px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.et-resize:hover,
+.et-resize:focus-visible,
+.et-resizing .et-resize {
+  outline: none;
+  background: linear-gradient(90deg, transparent 2px, color-mix(in srgb, var(--et-accent) 60%, transparent) 2px 5px, transparent 5px);
+}
+
+/* No text gets selected while the pointer sweeps across the panel. */
+.et-resizing {
+  user-select: none;
+}
+
+#et-transcriber-overlay.et-collapsed .et-resize {
+  display: none;
+}
+
+#et-transcriber-overlay.et-collapsed .et-edge {
+  display: block;
+}
+
+#et-transcriber-overlay.et-collapsed .et-head,
+#et-transcriber-overlay.et-collapsed .et-status,
+#et-transcriber-overlay.et-collapsed .et-result-actions,
+#et-transcriber-overlay.et-collapsed .et-marks,
+#et-transcriber-overlay.et-collapsed .et-transcript,
+#et-transcriber-overlay.et-collapsed .et-live-panel {
+  visibility: hidden;
+}
+
+.et-result-actions {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
+.et-edit-text.et-editing-on {
+  border-color: color-mix(in srgb, var(--et-accent) 52%, transparent);
+  color: color-mix(in srgb, var(--et-accent) 82%, #eaf0fb);
+  background: color-mix(in srgb, var(--et-accent) 16%, rgb(255 255 255 / 6%));
+}
+
+/* Cross-recording voice memory. Reads as off until it is on, because storing voice
+   prints is the one thing here that outlives the recording. */
+.et-remember-voices {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 7px;
+  color: #eaf0fb;
+  background: rgb(255 255 255 / 6%);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.et-remember-voices:hover {
+  background: rgb(255 255 255 / 14%);
+}
+
+.et-remember-voices.et-remember-on {
+  opacity: 1;
+  border-color: color-mix(in srgb, var(--et-accent) 45%, transparent);
+  color: color-mix(in srgb, var(--et-accent) 85%, #eaf0fb);
+}
+
+/* Open reads as held down, because the list it opens is right below it and the button
+   keeps its label rather than flipping to "Sulge". */
+.et-remember-voices[aria-expanded="true"] {
+  opacity: 1;
+  background: rgb(255 255 255 / 16%);
+}
+
+
+/* The switch, at the top of the list it governs. Two lines of explanation while off, one
+   short line while on: the decision that needs explaining is the one to start. */
+.et-voice-switch {
+  align-items: flex-start;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line, rgb(255 255 255 / 10%));
+}
+
+.et-voice-switch-text {
+  flex: 1;
+  color: #94a2bd;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.et-voice-switch-button {
+  flex: none;
+  height: 22px;
+  padding: 0 9px;
+  border: 1px solid color-mix(in srgb, var(--et-accent) 45%, transparent);
+  border-radius: 6px;
+  background: transparent;
+  color: color-mix(in srgb, var(--et-accent) 85%, #eaf0fb);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.et-voice-switch-button:hover {
+  background: color-mix(in srgb, var(--et-accent) 18%, transparent);
+}
+
+.et-voice-empty {
+  color: #94a2bd;
+  font-size: 11px;
+}
+
+/* The remembered voices, listed. They used to be a tooltip and deletable only all at
+   once, which meant one bad voice print cost the whole store. */
+.et-voice-list {
+  /* 0 0 auto, not the default 0 1 auto. The panel is a flex column and .et-transcript
+     grows into whatever is left, so a list that is allowed to shrink gets crushed to a
+     couple of pixels the moment there is a transcript on screen - which is most of the
+     time, and exactly when someone wants to check the names. It takes the height it needs
+     up to the cap below and scrolls inside that; the transcript yields, which it can
+     afford to, being scrollable itself. */
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 6px 0 2px;
+  padding: 6px;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 8px;
+  background: rgb(0 0 0 / 18%);
+  /* Capped against the viewport too, so an unshrinkable list cannot swallow a short
+     window and leave the transcript with nothing. */
+  max-height: min(168px, 40vh);
+  overflow-y: auto;
+  /* Same reason as .et-transcript: a host page can hide scrollbars entirely. */
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--et-accent) 55%, rgb(255 255 255 / 22%)) rgb(255 255 255 / 6%);
+}
+
+.et-voice-list[hidden] {
+  display: none;
+}
+
+.et-voice-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 4px;
+  border-radius: 5px;
+  font-size: 11px;
+}
+
+.et-voice-row:hover {
+  background: rgb(255 255 255 / 6%);
+}
+
+.et-voice-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #eaf0fb;
+}
+
+/* How much speech the print rests on. A voice built from twelve seconds and one built
+   from eight minutes are not equally trustworthy. */
+.et-voice-seconds {
+  opacity: 0.5;
+  font-variant-numeric: tabular-nums;
+}
+
+/* How full the store is, above the list. Quiet by default: it is a fact, not a prompt. */
+.et-voice-tally {
+  color: var(--et-muted);
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+/* Past the recommended size. Not an error - nothing is broken and nothing was deleted. */
+.et-voice-over-cap {
+  color: #f0b429;
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+/* How near this print is to the person's other prints. Dimmer than the seconds beside it:
+   it is a number to read when you are looking, not a status to notice from across the
+   panel - the low end is not a warning. */
+.et-voice-agreement {
+  min-width: 30px;
+  text-align: right;
+  opacity: 0.35;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Except this end. A print this close to its siblings covers nothing they do not, so it is
+   the one thing in this list that can be deleted with no thought at all. */
+.et-voice-duplicate {
+  opacity: 0.75;
+  color: #f0b429;
+}
+
+.et-voice-remove {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #eaf0fb;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  opacity: 0.45;
+  cursor: pointer;
+}
+
+.et-voice-remove:hover:not(:disabled) {
+  opacity: 1;
+  background: rgb(248 113 113 / 22%);
+  color: #fca5a5;
+}
+
+/* Disabled only while the Stop pass runs. Faint rather than hidden: the row must not
+   reflow when the pass ends and the buttons come back. */
+.et-voice-remove:disabled {
+  opacity: 0.18;
+  cursor: default;
+}
+
+.et-voice-forget-all {
+  margin-top: 4px;
+  padding: 3px 8px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 6px;
+  background: transparent;
+  color: #eaf0fb;
+  font: inherit;
+  font-size: 10px;
+  opacity: 0.6;
+  cursor: pointer;
+}
+
+.et-voice-forget-all:hover:not(:disabled) {
+  opacity: 1;
+}
+
+.et-voice-forget-all:disabled {
+  opacity: 0.28;
+  cursor: default;
+}
+
+.et-voice-forget-all.et-forget-armed {
+  opacity: 1;
+  border-color: rgb(248 113 113 / 55%);
+  color: #fca5a5;
+}
+
+/* The Stop-time speaker pass, which runs with everything else already finished. Without
+   this the panel sits silent through the longest single wait in the whole pipeline. */
+.et-diar-progress {
+  flex: 0 0 auto;
+  display: grid;
+  gap: 5px;
+}
+
+.et-diar-progress[hidden] {
+  display: none;
+}
+
+.et-diar-progress-label {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.et-diar-progress-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 10%);
+  overflow: hidden;
+}
+
+.et-diar-progress-fill {
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: var(--et-accent);
+  transition: width 200ms linear;
+}
+
+/* The three file-format buttons say nothing on their own about what they do. */
+.et-export-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* A class beats the user agent's [hidden] rule, so the group needs its own. */
+.et-export-group[hidden] {
+  display: none;
+}
+
+.et-export-label {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.65;
+}
+
+.et-status {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  display: grid;
+  gap: 5px;
+}
+
+.et-status-main,
+.et-status-hint {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: color-mix(in srgb, var(--et-muted) 82%, transparent);
+}
+
+.et-status-main {
+  font-weight: 750;
+}
+
+.et-status-main-active,
+.et-status-hint-active {
+  color: #dce7ff;
+}
+
+.et-status-hints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+}
+
+.et-status-hint {
+  padding: 3px 7px 3px 6px;
+  border: 1px solid rgb(255 255 255 / 8%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 3%);
+  font: inherit;
+  line-height: 1.2;
+}
+
+button.et-status-hint {
+  cursor: pointer;
+}
+
+button.et-status-hint:hover {
+  border-color: color-mix(in srgb, var(--et-accent-2) 38%, rgb(255 255 255 / 12%));
+  background: color-mix(in srgb, var(--et-accent-2) 10%, rgb(255 255 255 / 4%));
+}
+
+.et-status-hint-active {
+  border-color: color-mix(in srgb, var(--et-accent) 32%, rgb(255 255 255 / 12%));
+  background: color-mix(in srgb, var(--et-accent) 12%, rgb(255 255 255 / 4%));
+}
+
+.et-status-content {
+  min-width: 0;
+}
+
+.et-status-segment {
+  color: color-mix(in srgb, var(--et-muted) 82%, transparent);
+}
+
+.et-status-segment-active {
+  color: #dce7ff;
+}
+
+.et-status-dot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgb(148 162 189 / 32%);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 8%);
+}
+
+.et-status-dot-active {
+  background: color-mix(in srgb, var(--et-accent-2) 76%, white);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 18%), 0 0 10px color-mix(in srgb, var(--et-accent-2) 55%, transparent);
+}
+
+.et-status.et-busy .et-status-dot-active {
+  animation: et-status-pulse 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes et-status-pulse {
+  from {
+    opacity: 0.55;
+    transform: scale(0.9);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+.et-transcript {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 12px;
+  border: 1px solid rgb(255 255 255 / 7%);
+  border-radius: 12px;
+  background: rgb(6 8 14 / 42%);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+/* The standard properties, not ::-webkit-scrollbar - and the difference is not cosmetic.
+   This panel is injected into somebody else's page, and a page can put the browser into
+   overlay-scrollbar mode, where the bar is zero pixels wide and only fades in while you
+   are already scrolling. ::-webkit-scrollbar does NOT override that: measured on
+   teliatv.ee, the shipped rules gave a 0 px scrollbar while `scrollbar-color` gave 15 px
+   and `scrollbar-width: thin` gave 10 px on the same element in the same page.
+   So the transcript had no draggable bar there at all, and the wheel was the only way down.
+
+   Setting either standard property makes Chrome ignore the ::-webkit-scrollbar rules for
+   this element, so they are gone rather than kept as a fallback that never runs. */
+.et-transcript {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--et-accent) 55%, rgb(255 255 255 / 22%)) rgb(255 255 255 / 6%);
+}
+
+.et-live-panel {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  min-height: 79px;
+  padding: 9px 10px;
+  border: 1px solid rgb(255 255 255 / 8%);
+  border-radius: 10px;
+  background: rgb(8 11 19 / 58%);
+  box-sizing: border-box;
+}
+
+.et-live-label {
+  padding-top: 2px;
+  color: color-mix(in srgb, var(--et-accent-2) 60%, var(--et-muted));
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+}
+
+.et-live-meta {
+  display: grid;
+  gap: 4px;
+  min-width: 42px;
+}
+
+.et-latency {
+  color: color-mix(in srgb, #dce7ff 58%, var(--et-muted));
+  font-size: 10px;
+  font-weight: 750;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.et-live-output {
+  min-height: 57px;
+  color: #c9d7f2;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.et-live-output.et-live-empty {
+  opacity: 0.35;
+}
+
+.et-live-lines {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* Two live lines share the height one had. */
+.et-live-lines:has(.et-live-mic:not([hidden])) .et-live-output {
+  min-height: 26px;
+}
+
+.et-live-mic {
+  color: #fecaca;
+}
+
+.et-live-mic::before {
+  content: "Mikrofon: ";
+  color: #f87171;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.et-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 5px 0;
+}
+
+.et-ts {
+  flex: 0 0 auto;
+  color: color-mix(in srgb, var(--et-accent) 42%, var(--et-muted));
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding-top: 3px;
+}
+
+.et-ts-seek {
+  cursor: pointer;
+  color: var(--et-accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--et-accent) 45%, transparent);
+  text-underline-offset: 2px;
+}
+
+.et-ts-seek:hover,
+.et-ts-seek:focus-visible {
+  color: #bfdbfe;
+  outline: none;
+}
+
+/* The recognizer gave no word times for this row, so its position is an estimate. Still
+   clickable - that is how you find out how far off it is - just marked as a guess. */
+.et-ts-guessed {
+  text-decoration-style: dotted;
+  text-decoration-color: color-mix(in srgb, var(--et-accent) 60%, transparent);
+}
+
+.et-speaker {
+  flex: 0 0 auto;
+  max-width: 116px;
+  padding: 2px 9px;
+  border: 1px solid color-mix(in srgb, var(--spk, #64748b) 42%, transparent);
+  border-radius: 999px;
+  color: var(--spk, #cbd5e1);
+  background: color-mix(in srgb, var(--spk, #64748b) 17%, transparent);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+
+button.et-speaker:hover {
+  background: color-mix(in srgb, var(--spk, #64748b) 30%, transparent);
+  border-color: color-mix(in srgb, var(--spk, #64748b) 60%, transparent);
+}
+
+/* Drawn while a capture is running, when the label is the rolling pass's provisional
+   answer rather than the Stop pass's final one. Dimmed and not clickable: it is worth
+   seeing who is speaking, and not worth inviting a rename that Stop would overwrite. */
+.et-speaker-live {
+  cursor: default;
+  opacity: 0.72;
+}
+
+/* A stored voice came close to this speaker without reaching the naming bar. A dashed
+   border, because the chip is asking rather than stating - the label itself is still the
+   plain "Kõneleja N" and nothing has been decided. */
+.et-speaker-suggested {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--spk, #64748b) 75%, transparent);
+}
+
+/* Segments no cluster would take. Grey and dashed rather than coloured: it is not a
+   person, and it must not read as one in a list where every other chip is. */
+.et-speaker-unknown {
+  --spk: #7c8698;
+  border-style: dashed;
+  font-weight: 600;
+  font-style: italic;
+}
+
+.et-conf {
+  flex: 0 0 auto;
+  color: #808da3;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding-top: 3px;
+}
+
+.et-conf-low {
+  color: #f0b429;
+}
+
+.et-text {
+  min-width: 0;
+}
+
+.et-text-editable {
+  border-radius: 6px;
+  cursor: text;
+}
+
+.et-text-editable:hover,
+.et-text-editable:focus-visible {
+  outline: 1px solid rgb(125 170 255 / 30%);
+  outline-offset: 3px;
+}
+
+.et-text-editing {
+  flex: 1 1 auto;
+}
+
+.et-text-editor {
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  padding: 2px 4px;
+  border: 1px solid rgb(125 170 255 / 42%);
+  border-radius: 6px;
+  color: inherit;
+  background: rgb(8 12 22 / 82%);
+  box-shadow: 0 0 0 2px rgb(125 170 255 / 10%);
+  font: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  resize: vertical;
+  overflow: hidden;
+}
+
+.et-text-editor:focus {
+  outline: none;
+  border-color: rgb(125 170 255 / 70%);
+}
+
+.et-menu {
+  position: fixed;
+  z-index: 2147483647;
+  min-width: 170px;
+  max-width: 240px;
+  padding: 6px;
+  border: 1px solid color-mix(in srgb, var(--et-accent) 30%, rgb(255 255 255 / 12%));
+  border-radius: 10px;
+  background: linear-gradient(165deg, #1b1f2e, #12141f);
+  box-shadow: 0 14px 34px rgb(0 0 0 / 55%);
+  pointer-events: auto;
+  box-sizing: border-box;
+}
+
+.et-menu-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px 8px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid rgb(255 255 255 / 8%);
+}
+
+.et-menu-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 800;
+  color: #eaf0fb;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.et-menu-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid color-mix(in srgb, var(--et-accent) 50%, transparent);
+  border-radius: 6px;
+  color: #eaf0fb;
+  background: rgb(6 8 14 / 60%);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.et-menu-input:focus {
+  outline: none;
+  border-color: var(--et-accent);
+}
+
+.et-menu-edit {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 6px;
+  color: var(--et-muted);
+  background: rgb(255 255 255 / 6%);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+
+.et-menu-edit:hover {
+  color: #eaf0fb;
+  background: rgb(255 255 255 / 14%);
+}
+
+.et-menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* Section label inside the menu. The list holds two different actions - move one row,
+   or merge a whole speaker - and without a heading each the second reads as more of the
+   first, which would make a thirty-row change look like a one-row one. */
+.et-menu-section {
+  padding: 6px 8px 2px;
+  color: color-mix(in srgb, #eaf0fb 55%, transparent);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.et-menu-section:not(:first-child) {
+  margin-top: 4px;
+  border-top: 1px solid color-mix(in srgb, #eaf0fb 12%, transparent);
+  padding-top: 8px;
+}
+
+.et-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 7px;
+  color: #eaf0fb;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+
+.et-menu-item:hover:not(:disabled) {
+  background: rgb(255 255 255 / 10%);
+}
+
+.et-menu-item:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.et-menu-active {
+  background: color-mix(in srgb, var(--et-accent) 16%, transparent);
+}
+
+.et-menu-item-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.et-menu-dot {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: #64748b;
+}
+
+@media (max-width: 520px) {
+  #et-transcriber-overlay {
+    width: min(360px, calc(100vw - 18px));
+    max-width: 360px;
+  }
+
+  /* A phone-width window has no room to give. */
+  .et-resize {
+    display: none;
+  }
+
+  .et-head {
+    align-items: end;
+  }
+
+  .et-transcript {
+    font-size: 14px;
+  }
+
+  .et-line {
+    flex-wrap: wrap;
+  }
+
+  .et-text {
+    flex-basis: 100%;
+  }
+}
+
+/* One voice print of a person, unfolded under their row. Indented and dimmed because it is
+   a detail of the row above, not another person - the list would otherwise read as if
+   somebody had four entries in the store. */
+.et-voice-print {
+  margin-left: 14px;
+  opacity: 0.72;
+  font-size: 12px;
+}
+
+/* The seconds double as the unfold control once there is more than one print. Styled as
+   text, not as a button, because for a single-print voice it is not clickable at all. */
+.et-voice-seconds {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.et-voice-seconds:disabled {
+  cursor: default;
+}
+
+/* Rejecting a name the extension chose. Sits above the move list because it is a statement
+   about the speaker, not a rearrangement of lines. */
+.et-menu-reject {
+  color: #fca5a5;
+}
+
+/* Confirming one the extension was not sure enough to make by itself. Same place in the
+   menu and the opposite answer, so it takes the opposite colour. */
+.et-menu-accept {
+  color: #86efac;
+}
+
+/* Where the transcript came from. Shown whenever there is one, and called out when the
+   page underneath has changed - a panel full of sport on an unrelated page should say why
+   it is there rather than leave the user to guess. */
+.et-origin {
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  font-size: 11px;
+  color: #94a3b8;
+  border-left: 2px solid #334155;
+  margin: 0 0 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.et-origin-elsewhere {
+  color: #fbbf24;
+  border-left-color: #b45309;
+}
+
+/* The line between two sources. Deliberately quiet: it explains a discontinuity, it is not
+   an event in the transcript. */
+/* The label wraps. It used to be `white-space: nowrap`, which is fine for "Uus salvestus ·
+   14:22" and not for a page title - "PÄEVAKAJA NR 19795 | Audioarhiiv | ERR · algas 22:18"
+   is wider than the whole 430 px panel, so the row could only overflow. `min-width: 0` is
+   the half that is easy to forget: a flex item refuses to shrink below its content unless
+   it is told it may. */
+.et-divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 6px;
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.et-divider > span {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.et-divider::before,
+.et-divider::after {
+  content: "";
+  flex: 1 1 auto;
+  height: 1px;
+  background: #334155;
+}
+
+/* Which part of a multi-source transcript the export buttons act on. Hidden entirely when
+   there is only one part, which is nearly always. */
+.et-export-scope {
+  height: 26px;
+  max-width: 190px;
+  padding: 0 4px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 7px;
+  color: #eaf0fb;
+  background: rgb(255 255 255 / 6%);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.et-export-scope[hidden] {
+  display: none;
+}
+
+.et-export-scope option {
+  color: #0d0f17;
+}
+
+/* Marks: lines flagged to come back to. The flag stays out of sight until the row is
+   hovered, so an unmarked transcript reads as before; a marked one keeps it lit. */
+.et-mark {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--et-muted);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.6;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.et-line:hover .et-mark,
+.et-mark:focus-visible {
+  opacity: 0.6;
+}
+
+.et-mark:hover {
+  opacity: 1;
+  background: rgb(255 255 255 / 8%);
+}
+
+.et-marked .et-mark {
+  color: #fbbf24;
+  opacity: 1;
+}
+
+/* The bar sits in the transcript's own padding, so a marked row's columns stay aligned. */
+.et-line.et-marked:not(.et-para) {
+  box-shadow: -8px 0 0 -6px #b45309;
+}
+
+.et-sentence-marked {
+  border-radius: 3px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: #b45309;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+@keyframes et-flash {
+  from {
+    background: rgb(251 191 36 / 22%);
+  }
+  to {
+    background: transparent;
+  }
+}
+
+.et-flash {
+  border-radius: 6px;
+  animation: et-flash 1.6s ease-out;
+}
+
+/* Like the voice list: takes the height it needs up to a cap, and never gets crushed by
+   the transcript growing below it. */
+.et-marks {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border: 1px solid rgb(251 191 36 / 22%);
+  border-radius: 8px;
+  background: rgb(0 0 0 / 18%);
+  font-size: 11px;
+}
+
+.et-marks[hidden],
+.et-marks-list[hidden] {
+  display: none;
+}
+
+.et-marks-head {
+  align-self: flex-start;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: #fbbf24;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.et-marks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: min(160px, 30vh);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--et-accent) 55%, rgb(255 255 255 / 22%)) rgb(255 255 255 / 6%);
+}
+
+.et-mark-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 2px 4px;
+  border-radius: 5px;
+}
+
+.et-mark-item:hover {
+  background: rgb(255 255 255 / 5%);
+}
+
+.et-mark-time {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--et-accent);
+  font: inherit;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--et-accent) 45%, transparent);
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.et-mark-excerpt {
+  overflow: hidden;
+  color: #c9d7f2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.et-mark-remove {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #eaf0fb;
+  font: inherit;
+  font-size: 14px;
+  line-height: 1;
+  opacity: 0.45;
+  cursor: pointer;
+}
+
+.et-mark-remove:hover {
+  opacity: 1;
+  background: rgb(248 113 113 / 22%);
+  color: #fca5a5;
+}
+
+.et-mark-note {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding: 3px 6px;
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 5px;
+  color: #eaf0fb;
+  background: rgb(8 12 22 / 60%);
+  font: inherit;
+}
+
+.et-mark-note:focus {
+  outline: none;
+  border-color: rgb(251 191 36 / 55%);
+}
+
+/* The microphone's level, a thin bar along the bottom of the Mikrofon switch: how the
+   user sees that the right device is listening, before a word has been recognised - where
+   the rest of the microphone's state is. */
+.et-head-actions .et-source button[data-source="mic"] {
+  position: relative;
+  overflow: hidden;
+}
+
+.et-mic-level {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+}
+
+.et-mic-level[hidden] {
+  display: none;
+}
+
+.et-mic-level-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: #f87171;
+  transition: width 110ms linear;
+}
+
+.et-mic-level-muted .et-mic-level-fill {
+  background: var(--et-muted);
+}
+
+/* The microphone is on. Red, like every recording light: it is the one state a user must
+   never be unsure about. */
+.et-status-hint.et-status-hint-alert {
+  border-color: rgb(248 113 113 / 55%);
+  color: #fecaca;
+  background: rgb(248 113 113 / 14%);
+}
+
+.et-status-hint-alert .et-status-dot {
+  background: #f87171;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 18%), 0 0 10px rgb(248 113 113 / 60%);
+}
