@@ -115,9 +115,9 @@ this language, in a browser, there is no alternative to bringing your own models
 
 **Speaker diarization**
 
-- **pyannote-segmentation-3.0** runs rolling over the capture ([diart](#prior-work) recipe: 5 s window
-  stepped every 0.5 s, each window committing only its fresh strip), producing local
-  speaker spans.
+- **pyannote-segmentation-3.0** runs rolling over the capture ([diart](#prior-work)
+  recipe: 5 s window stepped every 0.5 s, each window committing only its fresh strip),
+  producing local speaker spans.
 - Each span is embedded with **WeSpeaker ECAPA-TDNN(512)** on ONNX Runtime Web, with an
   80-dim Kaldi-compatible fbank computed in-worker. Embeddings select **fbank frames**,
   never spliced waveform, so no splice artefacts enter the vector.
@@ -149,19 +149,20 @@ this language, in a browser, there is no alternative to bringing your own models
   spread across repeat captures of one episode — which is the property the Stop pass exists
   to provide. The sliding buffer is what makes it work: the same registry without one
   produces 193 speakers where there are 21.
-- **Optional cross-recording memory.** With "Mäleta hääli" on, those profiles outlive the
-  recording, so a voice heard last week is recognised rather than renumbered. Two captures
-  of one episode carried all 14 speakers across with none created; two different episodes
-  sharing three people carried over 11.8% of the second episode's speech, which is exactly
-  what those three account for. **Rename a speaker and the name is remembered too**, so
-  the next recording shows that name rather than "Kõneleja 2"; merging two speakers
-  is remembered the same way, so the correction is not repeated every time. **A provisional
-  name appears on the chip during capture**, about three seconds into that speaker's first
-  clean run, and the Stop pass settles it: on 30 recordings, judged against a store built
-  from the other 29, 143 of 146 rolling names were correct and both rolling-only errors were
-  corrected at Stop. Off by default,
-  the store is listed on hover and cleared with a separate "Unusta" — a named voice print
-  identifies a specific person, so read [PRIVACY.md](PRIVACY.md) before turning it on.
+- **Optional cross-recording memory.** With "Mäleta hääli" (remember voices) on, those
+  profiles outlive the recording, so a voice heard last week is recognised rather than
+  renumbered. Two captures of one episode carried all 14 speakers across with none
+  created; two different episodes sharing three people carried over 11.8% of the second
+  episode's speech, which is exactly what those three account for. **Rename a speaker and
+  the name is remembered too**, so the next recording shows that name rather than
+  "Kõneleja 2" (speaker 2); merging two speakers is remembered the same way, so the
+  correction is not repeated every time. **A provisional name appears on the chip during
+  capture**, about three seconds into that speaker's first clean run, and the Stop pass
+  settles it: on 30 recordings, judged against a store built from the other 29, 143 of 146
+  rolling names were correct and both rolling-only errors were corrected at Stop. Off by
+  default, the store is listed on hover and cleared with a separate "Unusta" (forget) — a
+  named voice print identifies a specific person, so read [PRIVACY.md](PRIVACY.md) before
+  turning it on.
 - **During capture, labels are online guesses.** Each new run joins the nearest known
   speaker or opens a new one (a diart-style registry), and recent lines are regrouped by
   average linkage; a line older than 30 s is left alone until Stop. Only Stop regroups the
@@ -183,12 +184,13 @@ this language, in a browser, there is no alternative to bringing your own models
   or reassign the line to another (or a new) one.
 - Timestamps on the media's own timeline, taken from the recognizer's word timings rather
   than from when a line arrived. The offscreen audio clock and the page's media clock are
-  bridged by a round-trip measurement (pair uncertainty 1–3 ms, median trip 1.1 ms), so the
-  gap between when a word was said and when the pipeline finished with it does not leak
-  into the number. Re-anchors on seek; at any playback rate other than 1× no single offset
-  can bridge the two clocks, so it says so and falls back to elapsed-since-start. The
-  "aeg: meedia | algusest" indicator reports which of the two is actually in use.
-  Microphone recordings have no media to follow and always count from the start.
+  bridged by a round-trip measurement (pair uncertainty 1–3 ms, median trip 1.1 ms), so
+  the gap between when a word was said and when the pipeline finished with it does not
+  leak into the number. Re-anchors on seek; at any playback rate other than 1× no single
+  offset can bridge the two clocks, so it says so and falls back to elapsed-since-start.
+  The "aeg: meedia | algusest" (time: media | from start) indicator reports which of the
+  two is actually in use. Microphone recordings have no media to follow and always count
+  from the start.
 - **Lossless Stop**: the in-flight ASR hypothesis and buffered text are flushed into the
   transcript before teardown, so the last words are never dropped.
 - Bookmark moments during capture, optionally add notes, and export as **TXT**, **SRT**
@@ -229,19 +231,23 @@ arrived at, including the measurements that killed several plausible ideas, and
 
 - Chrome (or Chromium/Edge) **116+** — `minimum_chrome_version` in the manifest.
 - ~230 MB free disk for the unpacked extension.
-- A machine that can run four ONNX/WASM models concurrently. Development target is a
-  normal laptop; the pipeline keeps up with real time with headroom.
+- A machine that can run four ONNX/WASM models at once, in real time. Checked by hand, not
+  benchmarked: a 2015 desktop Core i5-6600 kept up, with the speaker pass at Stop visibly
+  slower (a full-length episode was not tried there); an Apple M2 Pro kept up; a Ryzen Z1
+  Extreme handheld kept up in its Balanced power profile and fell behind in Quiet. On a
+  laptop the power profile can decide it, so use a balanced or performance plan.
+- The interface is in Estonian. Labels quoted below are given with a translation.
 
 **To build it**
 
 - **Node.js 20+** and npm.
-- No native toolchain — *except* for the ASR package.
+- No native toolchain. The ASR package comes prebuilt from the
+  [releases](https://github.com/RihoWorks/TranskribEST/releases/tag/asr-wasm-et-en).
 
 **To rebuild the ASR WASM package (optional, one-time)**
 
 - **Emscripten** and CMake, per [docs/BUILD_WASM.md](docs/BUILD_WASM.md). Only needed if
-  you want to rebuild sherpa-onnx yourself; the four output files can also be dropped in
-  as-is.
+  you want to rebuild sherpa-onnx yourself, for example with another model.
 
 **To run the evaluation harness (optional)**
 
@@ -265,7 +271,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\download_wespeaker_ecapa.ps1
 # Voice activity detection — Silero VAD, ~3 MB
 powershell -ExecutionPolicy Bypass -File .\scripts\download_silero_vad.ps1
 
-# Speaker segmentation — pyannote-segmentation-3.0, ~6 MB (no script yet)
+# Speaker segmentation — pyannote-segmentation-3.0, ~6 MB
 New-Item -ItemType Directory -Force public\models\pyannote\segmentation-3.0\onnx
 curl.exe -L --fail --output public\models\pyannote\segmentation-3.0\onnx\model.onnx `
   "https://huggingface.co/onnx-community/pyannote-segmentation-3.0/resolve/main/onnx/model.onnx"
@@ -296,9 +302,10 @@ curl -L --fail -o public/models/pyannote/segmentation-3.0/onnx/model.onnx \
 npm run wordlist
 ```
 
-Then build the sherpa-onnx WASM package and place its four files in
-`public/sherpa/zipformer-et-en/`. This is a one-time Emscripten step documented in
-[docs/BUILD_WASM.md](docs/BUILD_WASM.md):
+Then the ASR package: the sherpa-onnx WASM runtime with the TalTech model baked in, ~126 MB.
+Download `transkribest-asr-wasm-et-en-0.4.0.zip` from the
+[releases](https://github.com/RihoWorks/TranskribEST/releases/tag/asr-wasm-et-en) and unzip
+it into `public/sherpa/`, so that these four files land in `public/sherpa/zipformer-et-en/`:
 
 ```text
 sherpa-onnx-asr.js
@@ -306,6 +313,11 @@ sherpa-onnx-wasm-main-asr.js
 sherpa-onnx-wasm-main-asr.wasm
 sherpa-onnx-wasm-main-asr.data
 ```
+
+They are the files the 0.4.0 extension ships (SHA-256 of the zip: `f952e8d00c1b732c…`).
+Building them yourself is a one-time Emscripten step, documented in
+[docs/BUILD_WASM.md](docs/BUILD_WASM.md); it is only needed to change the runtime or the
+model.
 
 The build warns rather than fails for a missing ONNX model — the workers degrade
 gracefully — but it *does* fail if the sherpa package is absent, because without ASR
@@ -349,20 +361,20 @@ Chrome internal pages (`chrome://…`) cannot be captured.
 ## Usage
 
 The two switches beside Start choose the sources: **Vahekaart** (the tab, on when the
-panel opens), **Mikrofon**, or both. During a tab capture the Mikrofon switch brings the
-microphone in, and after that mutes and unmutes it. Start, let it run, press Stop. During
-capture the panel shows live text and a provisional speaker label per line; on Stop the
-whole transcript is relabelled from the complete evidence, which is more consistent than
-anything available mid-recording.
+panel opens), **Mikrofon** (microphone), or both. During a tab capture the Mikrofon switch
+brings the microphone in, and after that mutes and unmutes it. Start, let it run, press
+Stop. During capture the panel shows live text and a provisional speaker label per line;
+on Stop the whole transcript is relabelled from the complete evidence, which is more
+consistent than anything available mid-recording.
 
 Click a speaker chip to rename that speaker everywhere, or to move a single line to a
 different speaker. Manual correction is the intended escape hatch — diarization is never
 boundary-perfect, and the panel is built on the assumption that you will occasionally
 fix it.
 
-The stopped transcript is selectable text by default. Press **Muuda teksti** to enable
-inline correction, then **Valmis** to return to reading and copying without opening an
-editor on every click.
+The stopped transcript is selectable text by default. Press **Muuda teksti** (edit text)
+to enable inline correction, then **Valmis** (done) to return to reading and copying
+without opening an editor on every click.
 
 ### Web meetings and DRM
 
@@ -426,12 +438,12 @@ These ASR numbers predate the 2026-09-22 removal of the recognizer's 20-second
 forced reset. A subsequent raw-ASR replay measured 11.98% WER, but is not the same
 post-processed browser export measured in this table; see [docs/TUNING.md](docs/TUNING.md).
 
-The frozen 2026-08-03 run, for comparison: median DER 6.1%, weighted 7.9%, SD 4.9.
-**What the subsequent work bought is the middle of the distribution**: 26 of the 30 now
-score under 5%, against 16 under 6.4% before, and with the one outlier set aside the range
-is 1.4–6.6%. The outlier is a separate matter, described below. ASR did not move between the two runs - weighted WER 14.5%
-to 14.1% - and half a point is smaller than the gap two identical configurations have
-already shown.
+The frozen 2026-08-03 run, for comparison: median DER 6.1%, weighted 7.9%, SD 4.9. **What
+the subsequent work bought is the middle of the distribution**: 26 of the 30 now score
+under 5%, against 16 under 6.4% before, and with the one outlier set aside the range is
+1.4–6.6%. The outlier is a separate matter, described below. ASR did not move between the
+two runs - weighted WER 14.5% to 14.1% - and half a point is smaller than the gap two
+identical configurations have already shown.
 
 WER and CER are against the ERR Arhiiv transcripts over 490k characters. Those are
 machine output themselves rather than a gold reference, so an error in them counts against
@@ -458,12 +470,12 @@ Four things the breakdown says:
 
 One genuine outlier: `kultuuriajaloolane-karl-veski` at 31.3%, against 6.6% for the
 next episode. It is a four-minute interview whose two men the Stop-time pass labels as one
-person. The embeddings are not the problem — twenty other episodes contain a closer pair of
-voices and separate it, and the live labels on this one were right — the unsupervised final
-clustering is what does not recover the pair reliably. Routing short recordings to a
-different clusterer avoided the merge but cost a two-minute recording its correct answer, so
-the routing was removed; [docs/TUNING.md](docs/TUNING.md) has the measurements. `nr-22088`, the outlier of the frozen run at 24.0%, now scores
-4.4%.
+person. The embeddings are not the problem — twenty other episodes contain a closer pair
+of voices and separate it, and the live labels on this one were right — the unsupervised
+final clustering is what does not recover the pair reliably. Routing short recordings to a
+different clusterer avoided the merge but cost a two-minute recording its correct answer,
+so the routing was removed; [docs/TUNING.md](docs/TUNING.md) has the measurements.
+`nr-22088`, the outlier of the frozen run at 24.0%, now scores 4.4%.
 
 An earlier partial run of 22 episodes looked bimodal, and that reading was wrong: the
 remaining 8 filled the gap completely. It is recorded here because it is the kind of

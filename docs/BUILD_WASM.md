@@ -1,5 +1,10 @@
 # Building the sherpa-onnx WASM package
 
+To use the extension as it ships, this build is not needed: the Estonian + English package is
+downloadable prebuilt from the
+[releases](https://github.com/RihoWorks/TranskribEST/releases/tag/asr-wasm-et-en). Build it
+yourself to change the runtime, its patches or the model.
+
 The browser ASR runtime is a sherpa-onnx WASM package with the ASR model baked
 into its `.data` file. The same one-time toolchain step (emscripten) builds either
 model we ship:
