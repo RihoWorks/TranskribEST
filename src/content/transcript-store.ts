@@ -527,9 +527,12 @@ export class TranscriptStore {
     // A new capture, or the page swapping its media, restarts the clock. Decided before
     // anything reads the previous line: across that boundary the previous line is another
     // recording's, and it must not lend this one its timing, its hold or its text - a line
-    // joined across it would lose the divider and keep the old recording's source.
+    // joined across it would lose the divider and keep the old recording's source. Judged
+    // by where the line began, as its timestamp is: a sentence begun before the page loops
+    // its video back to the start and closed after it - by Stop, say - belongs to the show
+    // it was said in.
     if (channel === "tab") {
-      this.noteSourceContinuity(nowMs);
+      this.noteSourceContinuity(live.lineStart?.mediaMs ?? nowMs);
     }
     const atBoundary = this.pendingMarker !== undefined;
     // Without a partial anchor, start after the previous line's spoken end, not its display

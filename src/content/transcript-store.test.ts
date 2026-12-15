@@ -74,6 +74,36 @@ describe("two channels in the store", () => {
     expect(transcript.lines.filter((each) => each.marker).map((each) => each.text)).toEqual(["Uus saade."]);
   });
 
+  it("keeps a line begun before the media loops back in the show it was said in", () => {
+    // The media plays at audio time until 8:00, then the page starts it over from 0:00.
+    const loopAt = 480_000;
+    const media = (audioMs: number) => (audioMs < loopAt ? audioMs : audioMs - loopAt);
+    const context: TranscriptContext = {
+      toMediaMs: (audioMs) => (audioMs === undefined ? undefined : media(audioMs)),
+      bridgedSpan: (start, end) => ({ start: media(start), end: media(end) }),
+      pausedMsAt: () => undefined,
+      speechEndAt: () => undefined,
+      source: () => "tab",
+      pageTitle: () => "Leht",
+      host: () => "example.test"
+    };
+    const transcript = new TranscriptStore(context);
+    transcript.acceptFinal(line("tab", "Ootan vastuseid.", 473_000, 1));
+    // The last sentence starts at 7:57; the loop comes before it is finished, and the
+    // capture's Stop closes it with its end already past the loop.
+    transcript.setLive("tab", "peaministrilt", 477_000);
+    transcript.acceptFinal({ ...line("tab", "Peaministrilt, aitäh.", 482_000, 2), span: { start: 0, end: 1 } });
+    expect(transcript.lines.map((each) => [each.text, each.ts, each.marker])).toEqual([
+      ["Ootan vastuseid.", "07:52", undefined],
+      ["Peaministrilt, aitäh.", "07:57", undefined]
+    ]);
+
+    // A line begun after the loop does open the new show.
+    transcript.setLive("tab", "tere", 490_000);
+    transcript.acceptFinal({ ...line("tab", "Tere tulemast.", 492_000, 3), span: { start: 0, end: 1 } });
+    expect(transcript.lines.filter((each) => each.marker).map((each) => each.text)).toEqual(["Tere tulemast."]);
+  });
+
   it("shows a line said while the media stands still at the pause point, with how far into it", () => {
     // Playing at media = audio + 100 s until the pause at audio 50 s, media 2:30.
     const context: TranscriptContext = {

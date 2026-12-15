@@ -1503,6 +1503,38 @@ disabled button says so.
   both ends pass through the same kind of echo cancellation, noise suppression and gain
   control. If the room's speakers cannot be told apart there, a diarized microphone
   channel would not tell them apart either.
+
+  **Stage 3's shape: one diarization per channel, not one for the mix.** The channel is
+  free and exact knowledge - a line from the tab was not said by anyone in the room, and
+  the other way round - and mixing the two into one stream would throw it away and leave
+  the clusterer to guess it back. The two channels also sound different: the tab has
+  been through a meeting codec, the microphone hears a room with its reverberation, and
+  one HDBSCAN pool over both risks grouping by acoustics instead of by person; separate
+  pools each get their own density and thresholds. And speech from the two sides at the
+  same moment would be overlap in a mix, while two channels keep both clean.
+
+  Shared between the channels: the ECAPA worker (one copy of the model in memory), the
+  voice memory, so a named person is recognised on either side, and the speaker list and
+  naming in the panel. Per channel: segmentation, the online registry and the clustering
+  at Stop.
+
+  Turn-taking works in its favour. In a conversation the room is mostly quiet while the
+  remote side talks and the other way round, and the VAD skips silence, so the two
+  speaker pipelines should rarely run at full load together; the extra cost is expected
+  to be well under double, but has to be measured on the slower machines. The same
+  rhythm makes echo easier to see: near-identical voices in both channels at the same
+  moment are far more likely the loudspeaker leaking into the microphone than a new
+  person, which gives stage 3's echo gating a cheap first test. What overlap remains is
+  mostly interjections and backchannels, too short to give a usable voice print on
+  either side - the same problem as a short interjection inside one channel, which today
+  tends to stay welded into the surrounding speaker's line.
+
+  Open: the common case must not get worse. Today, with one person at the microphone,
+  "Mikrofon" is always right; diarization could split that person in two, since every
+  threshold leans towards splitting. The speaker count is already kept per source (stage
+  1), so the microphone channel could default to 1 and diarize only on "auto" or a
+  higher count; or it could default to auto and rely on HDBSCAN's single-speaker rescue,
+  which would need measuring on one-person microphone audio first.
 - **Transcript highlighting.** Add lightweight highlighting or bookmarks for useful
   passages. The exact interaction is still open: manual highlights, playback-following
   emphasis, and exported highlights solve different problems and should not be bundled
