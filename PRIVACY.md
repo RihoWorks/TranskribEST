@@ -1,25 +1,33 @@
 # Privacy Policy
 
-Last updated: 2026-09-29
+Last updated: 2026-12-15
 
 TranskribEST is a local browser extension for live transcription and speaker
-labeling of the active tab's audio, or of your microphone when you choose it.
+labeling of the active tab's audio, your microphone, or both together.
 
 ## What the extension processes
 
-When you click **Alusta**, the extension captures audio from the active browser tab -
-or, if you have chosen **Mikrofon** in the panel, from your microphone - and processes
-it locally in your browser to create:
+When you click **Alusta**, the extension captures audio from the sources chosen with the
+panel's two switches - **Vahekaart** (the active browser tab), **Mikrofon** (your
+microphone), or both - and processes it locally in your browser to create:
 
 - live and final transcript text;
 - speaker labels;
 - timestamps;
 - optional TXT, SRT or JSON exports that you download yourself.
 
-The extension needs no account and uses no analytics. The chosen source is captured only
-after you press **Alusta**. Microphone mode shows a red "mikrofon" mark and releases the
-device when you stop. In tab mode, the extension also reads the page title, URL and media
-time for source metadata, timestamp alignment and seeking; microphone mode uses none of
+The extension needs no account and uses no analytics. The chosen sources are captured
+only after you press **Alusta**. The microphone is off by default; it can be switched on
+before **Alusta** or added to a capture already running. Its switch is red while it
+listens, and the same switch mutes it: muted speech is not transcribed, but the device
+stays open, and Chrome shows it in use, until you stop. Stopping releases it.
+
+Captured alongside the tab, the microphone is one speaker, "Mikrofon": its audio does not
+reach speaker diarization and no voice signature is made from it. Captured alone, it is
+diarized like tab audio.
+
+When the tab is captured, the extension also reads the page title, URL and media time for
+source metadata, timestamp alignment and seeking; a microphone-only capture uses none of
 them and times lines from the start of the recording. It does not build or transmit a
 browsing history.
 
@@ -55,8 +63,8 @@ tab's transcript is removed when the tab closes; the remaining session data is c
 when the browser session ends.
 
 The extension does not create a user-visible file unless you choose to download a
-TXT, SRT or JSON transcript. In tab mode, TXT and JSON exports include the page's full
-URL, including query parameters; microphone exports do not. Exports include no audio
+TXT, SRT or JSON transcript. When the tab is captured, TXT and JSON exports include the
+page's full URL, including query parameters; microphone-only exports do not. Exports include no audio
 or voice signatures. Review tab exports before sharing them, because URL parameters
 may contain sensitive information.
 

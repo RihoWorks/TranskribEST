@@ -1489,6 +1489,20 @@ disabled button says so.
   size: if Chrome's AEC holds, the correlation gate for prints may be simple. A
   microphone is a new capability, so expect a stricter store review. The first real test should be a meeting with
   colleagues around one laptop.
+
+  **When stage 3 is worth building.** Stage 2 serves the end of a meeting where one person
+  sits at the microphone and everyone else is in the tab. It does not serve the other end
+  of a hybrid meeting: several people around one laptop, with the remote side in the tab.
+  That user has two poor choices today. Tab and microphone together keep the remote side
+  apart but make the whole room one "Mikrofon". The microphone alone diarizes the room but
+  drops the remote side, whose voice reaches the microphone only as the sound the echo
+  canceller is there to remove. This is the concrete case for stage 3. Before building it,
+  check whether diarization holds on such room audio at all. The same room heard through
+  the tab from the remote end is a fair stand-in: the meeting app's codec changes it far
+  less than the room microphone, the speakers' distances and the reverberation do, and
+  both ends pass through the same kind of echo cancellation, noise suppression and gain
+  control. If the room's speakers cannot be told apart there, a diarized microphone
+  channel would not tell them apart either.
 - **Transcript highlighting.** Add lightweight highlighting or bookmarks for useful
   passages. The exact interaction is still open: manual highlights, playback-following
   emphasis, and exported highlights solve different problems and should not be bundled
