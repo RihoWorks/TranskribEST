@@ -1,9 +1,9 @@
 # Third-party components
 
 TranskribEST itself is MIT licensed (see `LICENSE`). It **redistributes** the
-models and runtimes below inside the built extension, so their notices travel with
-it. Licences were checked against each project's own metadata on 2026-07-29; none
-of the bundled models is gated.
+models, runtimes and data below inside the built extension, so their notices travel with
+it. Licences were checked against each project's own metadata on 2026-07-29, and the
+word list's on 2026-12-16. None of the bundled models is gated.
 
 ## Models (shipped in `dist/`)
 
@@ -28,13 +28,16 @@ distribution, which this file and the upstream links satisfy.
 
 ## Data
 
-| Component | Source | Licence |
-|---|---|---|
-| Estonian word list (split-word repair) | [hermitdave/FrequencyWords](https://github.com/hermitdave/FrequencyWords), `content/2018/et` | MIT |
+| Component          | Source                                                                                       | Licence                                                            |
+| ------------------ | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Estonian word list | [hermitdave/FrequencyWords](https://github.com/hermitdave/FrequencyWords), `content/2018/et` | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)    |
+| Estonian word list | [Riigikogu open data](https://www.riigikogu.ee/avaandmed/), plenary stenograms               | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/ee/) |
 
-The word list is derived from OpenSubtitles data. It is used only as a membership
-test - "is this string an Estonian word" - to repair words the ASR split in two; no
-subtitle text is redistributed.
+**The word list (`wordlist/et.txt`) is licensed under CC BY-SA 4.0**, separately from the
+MIT-licensed code. It combines word frequencies from FrequencyWords by Hermit Dave
+(OpenSubtitles 2018) and from Riigikogu plenary stenograms, September 2025 to June 2026.
+The lists were filtered, rescaled and merged. It is used only to repair words the ASR
+split in two; no subtitle or stenogram text is redistributed.
 
 ## Not redistributed
 

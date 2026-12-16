@@ -167,9 +167,9 @@
       <h2>Lühidalt</h2>
       <p>
         Kui vajutad <strong>Alusta</strong>, hakkab laiendus kuulama <strong>selle vahekaardi
-        heli</strong>, mille peal sa oled — mitte teisi vahekaarte. Kui valid paneelis
-        <strong>Mikrofon</strong>, kuulab ta hoopis sinu mikrofoni: memo, dikteerimine, kohalik
-        koosolek. Sellest helist tuleb kolm asja: tekst, ajatemplid ja see, kes millal rääkis.
+        heli</strong>, mille peal sa oled — mitte teisi vahekaarte. Soovi korral kuulab ta ka
+        sinu mikrofoni, kas koos vahekaardiga või üksi. Helist tuleb kolm asja: tekst,
+        ajatemplid ja see, kes millal rääkis.
       </p>
       <p class="key">
         <strong>Heli ei lahku sinu arvutist.</strong> Kõnetuvastus ja kõnelejate eristamine
@@ -181,16 +181,35 @@
       <ul>
         <li>Ava vahekaart, mille heli tahad transkribeerida, ja vajuta <strong>Alusta</strong>.</li>
         <li>
-          Oma kõne transkribeerimiseks vali paneeli ülaosas <strong>Mikrofon</strong>. Esimesel
-          korral avaneb väike aken, kus Chrome küsib mikrofoni luba; pärast seda vajuta uuesti
-          <strong>Alusta</strong>. Kui räägid üksi, vali „1 kõneleja“: automaatne tuvastus
-          võib ühe hääle vahel kaheks jagada. Kuni mikrofon on sees, on olekureal punane
-          „mikrofon“ ja ASR-kastis roheline helitaseme riba. <strong>vaigista</strong> olekureal
-          vaigistab mikrofoni vahepeal, salvestust peatamata.
+          Mida kuulatakse, valid paneeli ülaosas kahe lülitiga: <strong>Vahekaart</strong> ja
+          <strong>Mikrofon</strong>. Alguses on sees ainult vahekaart.
+          <ul>
+            <li>
+              <strong>Mõlemad korraga</strong> sobib veebikoosolekuks. Mikrofonist tulevad read
+              on kõik kõneleja „Mikrofon“ all, ka siis, kui mikrofoni taga on mitu inimest.
+            </li>
+            <li>
+              <strong>Ainult mikrofon</strong> sobib memoks või koosolekuks ühes ruumis. Siis
+              eristatakse kõnelejaid nagu vahekaardi puhul. Kui räägid üksi, vali „1 kõneleja“:
+              automaatne tuvastus võib ühe hääle vahel kaheks jagada.
+            </li>
+          </ul>
+        </li>
+        <li>
+          Mikrofoni esimesel kasutamisel avaneb väike aken, kus Chrome küsib luba. Pärast
+          seda vajuta uuesti <strong>Alusta</strong> või, kui transkribeerimine juba käib,
+          <strong>Mikrofon</strong>.
+        </li>
+        <li>
+          Transkribeerimise ajal saad lülitiga <strong>Mikrofon</strong> mikrofoni juurde lisada
+          ning seda vaigistada ja uuesti sisse lülitada. Kuni mikrofon kuulab, on lüliti punane
+          ja selle alumises servas liigub helitaseme riba. Vaigistatud mikrofoni kõnet ei
+          transkribeerita, aga Chrome näitab mikrofoni kasutuses, kuni vajutad
+          <strong>Peata</strong>.
         </li>
         <li>
           Esimesel käivitamisel laadib laiendus mudelid mällu. Paneel näitab laadimist;
-          transkribeerimine algab, kui mudelid on valmis ja vahekaardil mängib heli.
+          transkribeerimine algab, kui mudelid on valmis ja valitud allikast tuleb heli.
         </li>
         <li>
           Kui oled lõpetanud, vajuta <strong>Peata</strong> ja oota kõnelejate lõplik
@@ -272,7 +291,10 @@
 
       <h2>Kuidas see tehniliselt käib</h2>
       <ul>
-        <li><strong>Heli</strong> võetakse vahekaardilt ja teisendatakse 16 kHz monoks.</li>
+        <li>
+          <strong>Heli</strong> võetakse vahekaardilt, mikrofonist või mõlemast ja teisendatakse
+          16 kHz monoks.
+        </li>
         <li><strong>Kõneaktiivsuse tuvastus (VAD)</strong> otsustab, kus üldse räägitakse.</li>
         <li><strong>Kõnetuvastus (ASR)</strong> teeb kõnest teksti, sõnade kaupa ajastatuna.</li>
         <li><strong>Segmenteerija</strong> leiab kohad, kus rääkija vahetub.</li>
@@ -422,15 +444,19 @@
           <tr>
             <td>Eesti sõnaloend (poolitatud sõnade parandus)</td>
             <td>
-              <a href="https://github.com/hermitdave/FrequencyWords">FrequencyWords</a>, <code>content/2018/et</code>
+              <a href="https://github.com/hermitdave/FrequencyWords">FrequencyWords</a>, <code>content/2018/et</code><br />
+              <a href="https://www.riigikogu.ee/avaandmed/">Riigikogu avaandmed</a>, täiskogu stenogrammid
             </td>
-            <td>MIT</td>
+            <td>
+              <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC&#8209;BY&#8209;SA&#8209;4.0</a><br />
+              <a href="https://creativecommons.org/licenses/by-sa/3.0/ee/">CC&#8209;BY&#8209;SA&#8209;3.0</a>
+            </td>
           </tr>
         </tbody>
       </table>
       <p class="note">
-        Sõnaloendit kasutatakse ainult kontrollina "kas see on eesti sõna", et parandada
-        sõnu, mille kõnetuvastus pooleks lõikas. Ühtki subtiitriteksti kaasa ei anta.
+        Sõnaloendit kasutatakse ainult selleks, et parandada sõnu, mille kõnetuvastus pooleks
+        lõikas. Ühtki subtiitri- ega stenogrammiteksti kaasa ei anta.
       </p>
 
       <h2>Omistamine</h2>
@@ -439,6 +465,13 @@
         <strong>Wespeaker/wespeaker-ecapa-tdnn512-LM</strong>, mis on avaldatud litsentsi
         <strong>CC&#8209;BY&#8209;4.0</strong> all, mis nõuab autorite nimetamist kõikjal, kus
         mudelit levitatakse.
+      </p>
+      <p>
+        Sõnaloend <code>wordlist/et.txt</code> on litsentsi
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC&#8209;BY&#8209;SA&#8209;4.0</a>
+        all. See ühendab sõnasagedused kahest allikast: Hermit Dave'i FrequencyWords
+        (OpenSubtitles 2018) ja Riigikogu täiskogu istungite stenogrammid (september 2025 kuni
+        juuni 2026). Loendeid on filtreeritud, ühtlustatud ja ühendatud.
       </p>
       <p>
         TranskribEST ise on MIT-litsentsiga. Ülejäänud ülal loetletud osad on kaasa pandud

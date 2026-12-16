@@ -16,7 +16,8 @@ async function ask() {
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     stream.getTracks().forEach((track) => track.stop());
-    show("Mikrofon on lubatud. Vajuta paneelis uuesti Alusta. See aken sulgub ise.", "ok");
+    // Chosen beside the tab, the microphone is asked for while the tab capture already runs.
+    show("Mikrofon on lubatud. Vajuta paneelis uuesti Alusta või, kui transkribeerimine juba käib, Mikrofon. See aken sulgub ise.", "ok");
     setTimeout(closeSelf, 2500);
   } catch (error) {
     if (error && error.name === "NotFoundError") {

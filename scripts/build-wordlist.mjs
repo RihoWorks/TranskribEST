@@ -3,7 +3,9 @@
 //
 // Run it with:  npm run wordlist
 //
-// Source: hermitdave/FrequencyWords (MIT), Estonian list derived from OpenSubtitles.
+// Source: hermitdave/FrequencyWords, Estonian list derived from OpenSubtitles. Its code is
+// MIT but the lists are CC BY-SA 4.0, and the Riigikogu stenograms that --merge adds are
+// CC BY-SA 3.0, so the file this writes is CC BY-SA 4.0 (NOTICE.md).
 // Spoken register, which matches transcription better than a written corpus would.
 //
 // The count cutoff is a size dial, not a quality filter - at count 1 the list still
